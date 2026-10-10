@@ -1,25 +1,30 @@
 # agentic-workflow
 
-Один переносимый агентный workflow для всех проектов (frontend, backend, mobile, monorepo) на Claude Code:
-от идеи клиента → ТЗ → spec фичи → план → автономная реализация → доказательства → архив.
+One portable agentic workflow for every project (frontend, backend, mobile, monorepo) on Claude Code:
+client idea → TZ → feature spec → plan → autonomous implementation → evidence → archive.
 
-**Статус:** проектирование. Решения принимаются по темам (см. `ROADMAP.md`) и записываются в `docs/adr/`.
-Пилот — PropTech OS (frontend). Код плагина ещё не написан.
+**Status:** design. Decisions are made topic by topic (see `ROADMAP.md`) and recorded in `docs/adr/`.
+Pilot: PropTech OS (frontend). No plugin code yet.
 
-## С чего читать
-1. [`docs/FLOW.md`](docs/FLOW.md) — весь flow по шагам: вход, что делает агент, артефакт, гейт, как проверить.
-2. [`docs/adr/`](docs/adr/) — почему так решено.
-3. [`ROADMAP.md`](ROADMAP.md) — что решено, что обсуждаем, что строим.
+## Where to start reading
+1. [`docs/FLOW.md`](docs/FLOW.md) — the whole flow step by step: input, what the agent does, artifact, gate, how to check.
+2. [`docs/adr/README.md`](docs/adr/README.md) — why it is this way.
+3. [`ROADMAP.md`](ROADMAP.md) — what is decided, what is under discussion, what gets built.
 
-## Три слоя (ADR-0005)
-| Слой | Что | Где живёт |
+## Three layers (ADR-0005)
+| Layer | What | Where it lives |
 |---|---|---|
-| Ядро | skills, agents, hooks, commands — не знают про стек | этот репозиторий, ставится как plugin |
-| Профиль стека | команды проверки, способ проверки, стандарты структуры | этот репозиторий, `profiles/` (будет) |
-| Проект | `CLAUDE.md`, `workflow.config.yaml`, `tz/`, `specs/`, `changes/`, `docs/adr/` | репозиторий проекта, создаёт `/init-project` |
+| Core | skills, agents, hooks, commands — stack-agnostic | this repo, installed as a plugin |
+| Stack profile | verification commands and method, structure standards | this repo, `profiles/` (later) |
+| Project | `CLAUDE.md`, `workflow.config.yaml`, `tz/`, `specs/`, `changes/`, `docs/adr/` | the project repo, created by `/init-project` |
 
-## Принципы
-- Все решения человека — до кода (гейты 1–3), дальше агент автономен (ADR-0001).
-- Агент не придумывает бизнес-логику: ТЗ — через интервью, выдумки помечены `[ДОПУЩЕНИЕ]` (ADR-0002).
-- Правда о системе (`specs/`) отделена от изменений (`changes/`) (ADR-0003).
-- Каждый AC имеет ID и доказательство; «готово» = доказано (ADR-0004).
+## Principles
+- Every human decision happens before code (gates 1–3); after that the agent is autonomous (ADR-0001).
+- The agent never invents business logic: the TZ comes from an interview, inferences are `[ASSUMPTION]` (ADR-0002).
+- Truth about the system (`specs/`) is separate from changes (`changes/`) (ADR-0003).
+- Every AC has an ID and proof; "done" is computed, not claimed (ADR-0004, ADR-0009).
+- Small always-loaded context; knowledge has one home; state lives in files (ADR-0006, ADR-0008).
+- A mistake becomes a lint rule, test or hook before it becomes prose (ADR-0010).
+
+## Scripts
+- `scripts/adr-index.sh` — regenerates `docs/adr/README.md`.

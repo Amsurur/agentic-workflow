@@ -1,16 +1,16 @@
-# ADR-NNNN: <решение одной фразой>
+# ADR-NNNN: <the decision in one sentence>
 
-- **Статус:** proposed | accepted | superseded by ADR-XXXX
-- **Дата:** YYYY-MM-DD
+- **Status:** proposed | accepted | superseded by ADR-XXXX
+- **Date:** YYYY-MM-DD
 
-## Контекст
-Какая проблема или сила заставила решать. Факты, а не мнения.
+## Context
+What problem or force made a decision necessary. Facts, not opinions.
 
-## Решение
-Что решили. Одно решение на ADR.
+## Decision
+What we decided. One decision per ADR.
 
-## Рассмотренные альтернативы
-- **<вариант>** — почему нет.
+## Alternatives considered
+- **<option>** — why not.
 
-## Последствия
-Что становится проще, что сложнее, что теперь обязательно.
+## Consequences
+What gets easier, what gets harder, what is now mandatory.

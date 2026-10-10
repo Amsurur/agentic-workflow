@@ -1,305 +1,329 @@
-# Полный flow: от идеи клиента до задеплоенной фичи
+# The full flow: from a client's idea to a shipped feature
 
-Этот документ описывает **каждый шаг** flow: кто его запускает, что на входе, что делает агент,
-какой артефакт получается, какой гейт его закрывает и **как ты проверяешь, что шаг сработал**.
+This document describes **every step** of the flow: who starts it, what goes in, what the agent does, which artifact
+comes out, which gate closes it, and **how you check that the step worked**.
 
-Метки статуса у каждого элемента:
-- ✅ **есть в пилоте** — уже работает в PropTech OS, переносим в шаблон
-- 🆕 **новое** — решено (см. ADR), ещё не построено
-- ⏳ **тема N** — решим в теме N обсуждения (см. `ROADMAP.md`)
+Status markers:
+- ✅ **in the pilot** — already works in PropTech OS, to be moved into the template
+- 🆕 **new** — decided (see ADR), not built yet
+- ⏳ **topic N** — to be decided in discussion topic N (see `ROADMAP.md`)
 
----
-
-## 0. Карта flow
-
-```
-                        ЛЮДИ УТВЕРЖДАЮТ                                 АГЕНТ РАБОТАЕТ
-   ┌──────────────────────────────────────────────────────────────┐ ┌──────────────────────────────┐
-   Идея ─► 1 Discovery ─► 2 ТЗ ─◆1─► 3 Spec фичи ─◆2─► 4 План ─◆3─► 5 Реализация ─► 6 Проверка ─◆4─► 7 PR ─► 8 Архив
-            (интервью)    (весь        (одна фича,      (как,       (TDD, по          (evidence,
-                          продукт)     что и зачем)     тесты)      задачам)           review)
-   └─ один раз на проект ─┘  └──────────── повторяется для каждой фичи ─────────────────────────────────────┘
-
-   ◆ = гейт: артефакт проходит review → ты утверждаешь → status: approved → commit
-```
-
-**Главный принцип ([ADR-0001](adr/0001-front-loaded-gates.md)):** все решения человека — до кода
-(гейты 1–3). Каждая ошибка, пойманная там, стоит правки текста; та же ошибка на гейте 4 стоит
-переписывания кода. После гейта 3 агент работает автономно против закоммиченного контракта.
-
-**Сквозная трассировка ([ADR-0004](adr/0004-ears-acceptance-criteria-with-ids.md))** — главное
-средство против «сказал готово, а не готово». Каждое звено ссылается на предыдущее:
-
-```
-R-007 (ТЗ) ─► 003-AC2 (spec) ─► T3 (план) ─► тест "[003-AC2] …" ─► строка evidence ─► specs/booking.md
-```
-
-Если в цепочке есть разрыв — шаг не закрыт. Это проверяется автоматически, а не на глаз.
+Language: everything here is English except artifacts the client reads (TZ, feature spec, ACs, UI strings),
+which are written in the project's `ui_language` ([ADR-0011](adr/0011-language-policy.md)).
 
 ---
 
-## Структура проекта, которую создаёт шаблон
+## 0. Map of the flow
+
+```
+                        HUMANS APPROVE                                   AGENT WORKS
+   ┌───────────────────────────────────────────────────────────────┐ ┌──────────────────────────────┐
+   Idea ─► 1 Discovery ─► 2 TZ ─◆1─► 3 Feature spec ─◆2─► 4 Plan ─◆3─► 5 Implement ─► 6 Verify ─◆4─► 7 PR ─► 8 Archive
+            (interview)   (whole      (one feature,       (how,        (TDD, task     (evidence,
+                          product)    what and why)       tests)       by task)       review)
+   └─ once per project ──┘  └──────────────────── repeats for every feature ───────────────────────────────┘
+
+   ◆ = gate: artifact is reviewed → you approve → status: approved → commit
+```
+
+**Core principle ([ADR-0001](adr/0001-front-loaded-gates.md)):** every human decision happens before code (gates 1–3).
+A mistake caught there costs a text edit; the same mistake at gate 4 costs a rewrite. After gate 3 the agent works
+autonomously against a committed contract.
+
+**End-to-end traceability ([ADR-0004](adr/0004-ears-acceptance-criteria-with-ids.md))** — the main defence against
+"said done, isn't done". Every link points to the previous one:
+
+```
+R-007 (TZ) ─► 003-AC2 (spec) ─► T3 (plan) ─► test "[003-AC2] …" ─► evidence line ─► specs/booking.md
+```
+
+A broken link means the step is not closed. This is checked by a script, not by eye.
+
+---
+
+## Project layout created by the template
 
 ```
 project/
-├── CLAUDE.md                  # короткий: стек, команды, жёсткие правила, «где что искать»
-├── workflow.config.yaml       # команды проверки, язык UI, профиль стека (web/backend/mobile/monorepo)
-├── PROGRESS.md                # где мы сейчас + точка входа для следующей сессии
+├── CLAUDE.md                  # short (≤ ~150 lines): identity, hard rules + why, "where to find what" (ADR-0006)
+├── workflow.config.yaml       # commands, verification method, ui_language, stack type (ADR-0007)
+├── PROGRESS.md                # where we are + entry point for the next session
 ├── tz/
-│   ├── inputs/                # сырые материалы клиента: заметки, переписка, расшифровки
-│   ├── discovery.md           # лог интервью + вопросы клиенту
-│   ├── TZ.md                  # ТЗ продукта, требования R-001…
-│   ├── features.md            # бэклог: фича → какие R-ID она закрывает, порядок MVP
-│   └── changes/CR-001.md      # change request: ТЗ после утверждения меняется только так
-├── specs/                     # ПРАВДА О СИСТЕМЕ СЕЙЧАС — по возможностям (capabilities)
+│   ├── inputs/                # raw client material: notes, chats, transcripts
+│   ├── discovery.md           # interview log + questions for the client
+│   ├── TZ.md                  # product TZ, requirements R-001…
+│   ├── features.md            # backlog: feature → which R-IDs it covers, MVP order
+│   └── changes/CR-001.md      # change request: after approval the TZ changes only this way
+├── specs/                     # TRUTH ABOUT THE SYSTEM NOW — one file per capability, each readable whole
 │   └── booking.md
-├── changes/                   # ДЕЛЬТЫ — одна папка на фичу в работе
+├── changes/                   # DELTAS — one folder per feature in progress
 │   ├── 003-online-booking/
-│   │   ├── spec.md            # что и зачем (без технологий)
-│   │   ├── plan.md            # как + задачи + матрица покрытия AC → тест
-│   │   └── evidence.md        # доказательства
-│   └── archive/               # завершённые дельты
-└── docs/adr/                  # архитектурные решения проекта
+│   │   ├── spec.md            # what and why (no technology)
+│   │   ├── plan.md            # how + tasks (checkboxes) + coverage matrix AC → test
+│   │   └── evidence.md        # proof
+│   └── archive/               # finished deltas
+├── docs/adr/                  # architecture decisions of the project (+ generated README index)
+└── src/**/CLAUDE.md           # area rules and traps, loaded only when working in that folder (ADR-0006, ADR-0010)
 ```
 
-Почему `specs/` + `changes/`, а не просто папка stories: [ADR-0003](adr/0003-specs-and-changes-model.md).
+Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-specs-and-changes-model.md).
 
 ---
 
-## Шаг 0. Инициализация проекта — один раз
+## Step 0. Project setup — once
 
 | | |
 |---|---|
-| **Команда** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
-| **Вход** | твои ответы: тип проекта (web/backend/mobile/monorepo), стек, язык UI, есть ли ТЗ клиента |
-| **Агент делает** | создаёт структуру выше, `CLAUDE.md` из профиля стека, `workflow.config.yaml` с командами проверки |
-| **Выход** | скелет проекта, первый commit |
-| **Как проверить** | `/workflow-check` 🆕 — проверяет, что команды из конфига реально запускаются и все папки на месте |
+| **Command** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
+| **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
+| **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.yaml` |
+| **Output** | project skeleton, first commit |
+| **How to check** | `/workflow-check` 🆕 runs every command from the config once and checks all folders exist |
 
-Если клиент дал готовое ТЗ (как в PropTech) — кладём в `tz/TZ.md` как read-only и **переходим к шагу 2-review**:
-ТЗ клиента тоже проходит гейт 1, мы просто не пишем его сами.
+If the client provided a ready TZ (as in PropTech), it goes into `tz/TZ.md` read-only and **jumps to the gate 1 review**:
+a client TZ goes through the same gate, we just don't write it.
 
 ---
 
-## Шаг 1. Discovery — интервью по идее
+## Step 1. Discovery — interview about the idea
 
 | | |
 |---|---|
-| **Команда** | `/discover` 🆕 |
-| **Вход** | всё, что дал клиент, в `tz/inputs/` (текст, заметки, скриншоты переписки) |
-| **Агент делает** | читает inputs, затем **берёт интервью у тебя — по одному вопросу за раз** по чеклисту: цель и метрика успеха → пользователи и роли → ключевые сущности → главные сценарии → правила и ограничения → статусы и переходы → интеграции → нефункциональные (скорость, объём, офлайн, безопасность) → **что НЕ делаем** |
-| **Правило** | агент не отвечает за тебя. Если ты не знаешь ответа — вопрос уходит в «вопросы клиенту», а не придумывается |
-| **Выход** | `tz/discovery.md`: лог вопрос→ответ + список «спросить у клиента» |
-| **Гейт 0 (мягкий)** | ты отправляешь клиенту вопросы, ответы дописываешь в inputs; повторяешь `/discover`, пока список вопросов не пуст только из «неважного» |
-| **Как проверить** | в `discovery.md` у каждого раздела чеклиста есть ответ или вопрос клиенту; ни одного пустого раздела |
+| **Command** | `/discover` 🆕 |
+| **Input** | everything the client gave, in `tz/inputs/` |
+| **Agent does** | reads the inputs, then **interviews you one question at a time** along a checklist: goal and success metric → users and roles → key entities → main scenarios → rules and constraints → statuses and transitions → integrations → non-functional (speed, volume, offline, security) → **what we will NOT do** |
+| **Rule** | the agent never answers for you. If you don't know, the question goes to "ask the client" — it is not invented |
+| **Output** | `tz/discovery.md`: Q→A log + "ask the client" list |
+| **Gate 0 (soft)** | you send the questions to the client, add the answers to inputs, re-run `/discover` until only unimportant questions remain |
+| **How to check** | every checklist section in `discovery.md` has an answer or a client question; no empty sections |
 
-Основа: скилл `grilling` (уже есть у тебя глобально) — допиливаем под чеклист discovery.
-Почему интервью, а не «агент пишет ТЗ»: [ADR-0002](adr/0002-idea-to-tz-via-interview.md).
+Based on the `grilling` skill, extended with the discovery checklist.
+Why interview instead of "agent writes the TZ": [ADR-0002](adr/0002-idea-to-tz-via-interview.md).
 
 ---
 
-## Шаг 2. ТЗ продукта
+## Step 2. Product TZ
 
 | | |
 |---|---|
-| **Команда** | `/write-tz` 🆕 |
-| **Вход** | `tz/discovery.md` + `tz/inputs/` |
-| **Агент делает** | собирает ТЗ по фиксированной структуре (ниже); всё, что он **вывел сам**, а не услышал от тебя, помечает `[ДОПУЩЕНИЕ]` |
-| **Выход** | `tz/TZ.md` (status: draft) + `tz/features.md` (нарезка на фичи и порядок MVP) |
+| **Command** | `/write-tz` 🆕 |
+| **Input** | `tz/discovery.md` + `tz/inputs/` |
+| **Agent does** | assembles the TZ in a fixed structure (below); everything it **inferred** rather than heard from you is marked `[ASSUMPTION]` |
+| **Output** | `tz/TZ.md` (status: draft) + `tz/features.md` (feature slicing and MVP order) |
 
-Структура `TZ.md`:
-1. Цель, контекст, метрика успеха
-2. Глоссарий (единый язык — одни и те же слова в ТЗ, коде и UI)
-3. Роли и права (матрица роль × действие)
-4. Сущности и их статусы (state machines: статус → разрешённые переходы → кто может)
-5. Функциональные требования **R-001…** по модулям, у каждого приоритет MVP / потом
-6. Нефункциональные требования
-7. **Вне рамок / Must NOT** продукта
-8. Допущения `[ДОПУЩЕНИЕ]` — должен быть **пуст** для утверждения
-9. Открытые вопросы — должен быть **пуст** для утверждения
+`TZ.md` structure:
+1. Goal, context, success metric
+2. Glossary (one language: the same words in TZ, code and UI)
+3. Roles and permissions (role × action matrix)
+4. Entities and their statuses (state machines: status → allowed transitions → who may)
+5. Functional requirements **R-001…** by module, each with priority MVP / later
+6. Non-functional requirements
+7. **Out of scope / Must NOT** for the product
+8. Assumptions `[ASSUMPTION]` — must be **empty** to approve
+9. Open questions — must be **empty** to approve
 
-### ◆ Гейт 1 — утверждение ТЗ
+### ◆ Gate 1 — TZ approval
 
-1. `/review-tz` 🆕 → агент `tz-reviewer` **со свежим контекстом** (не видит чат, видит только ТЗ) ищет:
-   неоднозначности («быстро», «удобно»), противоречия между разделами, термины не из глоссария,
-   действия без роли, статусы без переходов, требования, которые нельзя проверить,
-   пропущенные состояния (пусто / ошибка / нет прав / офлайн). Выход — `tz/review-<дата>.md`.
-2. Ты правишь, повторяешь review, пока замечания не закрыты.
-3. Клиент подтверждает ТЗ (ты отправляешь — агент ничего клиенту не шлёт).
+1. `/review-tz` 🆕 → the `tz-reviewer` agent **with a fresh context** (sees only the TZ, not the chat) looks for:
+   vague words ("fast", "convenient"), contradictions between sections, terms missing from the glossary, actions
+   without a role, statuses without transitions, untestable requirements, missing states (empty / error / no
+   permission / offline). Output: `tz/review-<date>.md`.
+2. You fix, re-run the review until nothing is open.
+3. The client confirms the TZ (you send it — the agent never contacts the client).
 4. `status: approved`, `version: 1.0` → commit `tz: approve v1.0` → git tag `tz-v1.0`.
 
-**После утверждения** `TZ.md` правится только через `tz/changes/CR-NNN.md` (что меняется, почему,
-какие R-ID затронуты) → новая версия → новый tag. Это защищено хуком 🆕 (⏳ тема 3).
+**After approval** `TZ.md` changes only through `tz/changes/CR-NNN.md` (what changes, why, which R-IDs) → new version →
+new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
-**Как проверить:** `[ДОПУЩЕНИЕ]` и «Открытые вопросы» пусты; каждое R-ID встречается в `features.md`;
-review-отчёт без открытых пунктов.
+**How to check:** `[ASSUMPTION]` and "Open questions" are empty; every R-ID appears in `features.md`; review report has no open items.
 
 ---
 
-## Шаг 3. Spec фичи — «что и зачем»
+## Step 3. Feature spec — "what and why"
 
 | | |
 |---|---|
-| **Команда** | `/spec <фича из features.md>` 🆕 (в пилоте — часть `/plan-feature` ✅) |
-| **Сначала** | агент определяет **размер**: S → spec не нужен, сразу фикс + проверка (✅ из пилота). M/L → дальше |
-| **Агент делает** | создаёт `changes/NNN-slug/spec.md`; потом **clarify** — задаёт тебе открытые вопросы по одному, ответы вписывает в spec |
-| **Выход** | `spec.md` (status: draft) |
+| **Command** | `/spec <feature from features.md>` 🆕 (in the pilot: part of `/plan-feature` ✅) |
+| **First** | the agent sizes the work: **S** → no spec, straight to fix + checks (✅ pilot). **M/L** → continue |
+| **Agent does** | creates `changes/NNN-slug/spec.md`; then **clarify** — asks you the open questions one at a time and writes the answers into the spec |
+| **Output** | `spec.md` (status: draft) |
 
-Структура `spec.md`:
-- **Цель** — кто что получает, без технологий
-- **Источник** — R-ID из ТЗ (только ссылки, не копия)
-- **Размер** — M / L
-- **Acceptance criteria** — в формате EARS, у каждого ID ([ADR-0004](adr/0004-ears-acceptance-criteria-with-ids.md)):
-  - `003-AC1 — КОГДА клиент выбирает свободный слот и нажимает «Записаться», СИСТЕМА ДОЛЖНА создать запись и показать «Вы записаны на 14:00»`
-  - `003-AC2 — ЕСЛИ слот занят за время выбора, ТО СИСТЕМА ДОЛЖНА показать «Это время уже занято» и обновить список слотов`
-  - `003-AC3 — ПОКА у пользователя нет роли «мастер», СИСТЕМА НЕ ДОЛЖНА показывать кнопку «Закрыть день»`
-- **Must NOT** ✅ — что не должно стать возможным и что не трогаем
-- **Дельта к specs/** — какие требования в `specs/<capability>.md` ADDED / MODIFIED / REMOVED
-- **Открытые вопросы** — блокируют утверждение
+`spec.md` structure:
+- **Goal** — who gets what, no technology
+- **Source** — R-IDs from the TZ (links only, no copy)
+- **Size** — M / L
+- **Acceptance criteria** — EARS, each with an ID ([ADR-0004](adr/0004-ears-acceptance-criteria-with-ids.md)):
+  - `003-AC1 — WHEN the client picks a free slot and presses "Book", THE SYSTEM SHALL create the booking and show "Booked for 14:00"`
+  - `003-AC2 — IF the slot was taken while choosing, THEN THE SYSTEM SHALL show "This time is already taken" and refresh the slots`
+  - `003-AC3 — WHILE the user lacks the "barber" role, THE SYSTEM SHALL NOT show "Close day"`
+- **Must NOT** ✅ — what must not become possible, what we don't touch
+- **Delta to specs/** — which requirements in `specs/<capability>.md` are ADDED / MODIFIED / REMOVED
+- **Open questions** — block approval
 
-### ◆ Гейт 2 — утверждение spec
+### ◆ Gate 2 — spec approval
 
-1. `spec-reviewer` 🆕 (свежий контекст: видит ТЗ + spec, не видит чат): каждый AC проверяем и
-   однозначен; каждый AC ссылается на R-ID; нет технологий в spec; есть AC на ошибку / пусто / права;
-   Must NOT не пуст; дельта к specs/ указана.
-2. Ты читаешь, правишь или задаёшь вопросы.
+1. `spec-reviewer` 🆕 (fresh context: sees TZ + spec, not the chat): every AC is testable and unambiguous; every AC
+   references an R-ID; no technology in the spec; ACs exist for error / empty / permission states; Must NOT is not
+   empty; the delta to specs/ is stated.
+2. You read, fix or ask.
 3. `status: approved` → commit `spec(003): approve`.
 
-**Как проверить:** открытых вопросов 0; у каждого AC есть ID и R-ID; review без открытых пунктов.
+**How to check:** 0 open questions; every AC has an ID and an R-ID; review has no open items.
 
 ---
 
-## Шаг 4. План фичи — «как»
+## Step 4. Feature plan — "how"
 
 | | |
 |---|---|
-| **Команда** | `/plan 003` 🆕 (в пилоте — часть `/plan-feature` ✅) |
-| **Вход** | утверждённый `spec.md` + `specs/` + ADR + стандарты проекта |
-| **Агент делает** | пишет `plan.md`; если решение архитектурное (новая библиотека, новый паттерн, новая граница модулей) — предлагает ADR (⏳ тема 2) |
+| **Command** | `/plan 003` 🆕 (in the pilot: part of `/plan-feature` ✅) |
+| **Input** | approved `spec.md` + `specs/` + ADRs + project standards |
+| **Agent does** | writes `plan.md`; if a decision is architectural (new library, new pattern, new module boundary) it proposes an ADR ([ADR-0010](adr/0010-adr-and-trap-policy.md)) |
 
-Структура `plan.md`:
-- **Подход** — 3–5 предложений
-- **Решения** — что выбрано и почему; ссылки на ADR
-- **Файлы** — создать / изменить
-- **Контракты** — API, типы данных, события
-- **Задачи T1…Tn** — каждая маленькая, у каждой список AC, которые она закрывает
-- **Матрица покрытия** — главная таблица плана:
+`plan.md` structure:
+- **Approach** — 3–5 sentences
+- **Decisions** — what was chosen and why; links to ADRs (new ones with status `proposed`)
+- **Files** — create / modify
+- **Contracts** — API, data types, events
+- **Tasks** — a checkbox list `- [ ] T1 …`, each small, each listing the ACs it closes; ticked right after its commit ([ADR-0008](adr/0008-session-state-in-files.md))
+- **Coverage matrix** — the key table of the plan:
 
-  | AC | Задача | Чем доказываем |
+  | AC | Task | Proven by |
   |---|---|---|
-  | 003-AC1 | T2, T3 | integration test `[003-AC1] creates booking` + браузерный проход |
+  | 003-AC1 | T2, T3 | integration test `[003-AC1] creates booking` + browser walk |
   | 003-AC2 | T3 | integration test `[003-AC2] slot taken` |
-  | 003-AC3 | T4 | unit test `[003-AC3] hides close-day for client` + `/check-permissions` |
+  | 003-AC3 | T4 | unit test `[003-AC3] hides close-day for client` + permission check |
 
-- **Риски**
+- **Risks**
 
-### ◆ Гейт 3 — утверждение плана (последний гейт человека до кода)
+### ◆ Gate 3 — plan approval (the last human gate before code)
 
-1. **analyze** 🆕 — автоматическая проверка согласованности: каждый AC есть в матрице; каждая задача
-   ссылается на AC; ни одна задача не противоречит Must NOT; все упомянутые существующие файлы существуют.
-   Часть проверок — скриптом (ID и ссылки), часть — агентом (смысл). (⏳ тема 4 — что именно скриптом)
-2. Ты читаешь план. Особенно — «Решения» и «Матрицу покрытия».
-3. `status: approved` → commit `plan(003): approve`.
+1. **analyze** 🆕 — automated consistency check: every AC is in the matrix; every task references an AC; no task
+   contradicts Must NOT; every referenced existing file exists. IDs and links by script, meaning by agent
+   (⏳ topic 4 — exact split).
+2. You read the plan — especially "Decisions" and the "Coverage matrix".
+3. `status: approved` (plan and its proposed ADRs) → commit `plan(003): approve`.
 
-**Как проверить:** analyze зелёный; ты понимаешь каждое решение и согласен с ним.
-**После этого ты говоришь «approve» — и дальше агент идёт сам.**
+**How to check:** analyze is green; you understand and agree with every decision.
+**After this you say "approve" — and the agent goes on its own.**
 
 ---
 
-## Шаг 5. Реализация
+## Step 5. Implementation
 
 | | |
 |---|---|
-| **Команда** | `/implement 003` 🆕 (в пилоте — `/build` ✅) |
-| **Ветка** | `work/<дата>-003-slug` от `dev` ✅ |
-| **Цикл на каждую задачу** | тест на AC (красный) → код (зелёный) → рефакторинг → команды проверки из `workflow.config` → commit `feat(003): T3 …` |
-| **Кто пишет код** | основной агент или subagent `implementer` — правило выбора ⏳ тема 5 |
+| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) |
+| **Branch** | `work/<date>-003-slug` from `dev` ✅ |
+| **Loop per task** | test for the AC (red) → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` |
+| **Who writes code** | the main agent or the `implementer` subagent — selection rule ⏳ topic 5 |
 
-Автоматическая защита (hooks):
-- ✅ форматирование и typecheck после каждой записи файла
-- ✅ блок записи в `.env*`, `dist/`, сгенерированные файлы
-- 🆕 **блок записи в код**, если у активной фичи нет `plan.md` со `status: approved` (⏳ тема 3)
-- ✅ ESLint-границы модулей (в профиле стека)
+Automatic protection (hooks):
+- ✅ format + typecheck after every file write
+- ✅ block writes to protected paths (`paths.protected` in config)
+- 🆕 **block writes to source** while the active change has no `plan.md` with `status: approved` (⏳ topic 3)
+- 🆕 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
+- ✅ lint module boundaries (stack profile)
 
-**Как проверить:** по commit на задачу; каждый commit проходит проверки; тест для AC написан до кода (видно по истории).
+**How to check:** one commit per task; each commit passes the checks; the AC test was written before the code (visible in history); ticked tasks in `plan.md` match the commits.
 
 ---
 
-## Шаг 6. Проверка и доказательства
+## Step 6. Verification and evidence
 
 | | |
 |---|---|
-| **Команда** | `/verify 003` 🆕 |
-| **Агент делает** | запускает все команды из `workflow.config`; находит тесты по ID `[003-ACn]`; делает проверку по профилю стека — **web**: проход в браузере по каждому AC; **backend**: API-сценарии; **mobile**: симулятор; заполняет `evidence.md` |
-| **Выход** | `evidence.md`: для каждого AC — чем доказан, дата, результат; плюс общие проверки (typecheck, lint, тесты, права) |
+| **Command** | `/verify 003` 🆕 |
+| **Agent does** | runs every command from `workflow.config.yaml`; finds tests by ID `[003-ACn]`; verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
+| **Output** | `evidence.md` (per AC: how proven, date, result; plus typecheck, lint, tests, permissions) and the **completion report** |
 
-### ◆ Гейт 4 — review и «готово»
+**Completion report** ([ADR-0009](adr/0009-per-ac-completion-report.md)) — generated from `plan.md` + `evidence.md`, never from memory:
 
-1. `code-reviewer` 🆕 — **adversarial, свежий контекст**: видит diff + spec + plan + Must NOT, **не видит чат
-   и рассуждения автора**. Его задача — найти, где код не выполняет AC или нарушает Must NOT (⏳ тема 4).
-2. Замечания исправляются; повторный review.
-3. `status: done` возможен **только если** каждый AC в `evidence.md` закрыт — проверяет хук 🆕.
-   ✅ правило пилота: «собрано, но не пройдено руками» = `review`, а не `done`.
-
-**Как проверить:** в `evidence.md` нет пустых строк; review без открытых пунктов.
-
----
-
-## Шаг 7. PR и деплой
-
-PR в `dev` ✅ → CI → тест на dev-сервере → PR `dev` → `main` ✅. Тело PR генерируется из spec + evidence 🆕.
-
-## Шаг 8. Архив — обновление правды о системе
-
-| | |
-|---|---|
-| **Команда** | `/archive 003` 🆕 |
-| **Агент делает** | применяет дельту из `spec.md` к `specs/<capability>.md` (ADDED → добавить, MODIFIED → заменить, REMOVED → удалить); переносит `changes/003-…` в `changes/archive/`; отмечает фичу в `features.md` и `PROGRESS.md` |
-| **Как проверить** | `specs/` описывает систему так, как она работает сейчас; в `changes/` остаются только фичи в работе |
-
-Это закрывает дрейф документации механически: правда о системе обновляется в каждой фиче, а не «когда-нибудь».
-
----
-
-## Вокруг каждой сессии ✅
-
-- `/start` — читает `PROGRESS.md` + активные `changes/`, говорит, на каком шаге какая фича, предлагает план, ждёт «go».
-- `/stop` — проверки, обновление `PROGRESS.md`, предложение коммитов, push.
-
-## Размеры работ ✅ — сколько flow нужно
-
-| Размер | Что | Какие шаги |
+| AC / task | Status | Evidence |
 |---|---|---|
-| **S** | ≤2 файлов, без нового экрана/API/прав | фикс → проверки. Без папки в `changes/` |
-| **M** | фича внутри существующего | шаги 3–8, гейты 2–4 |
-| **L** | новый поток, много экранов, real-time, права | шаги 3–8 + отдельный spec-auditor + полный проход по всем AC |
+| 003-AC1 | ✅ done + proven | test `[003-AC1]`, browser walk 2026-10-12 |
+| 003-AC2 | ⚠️ done, not verified | no test yet: … |
+| 003-AC3 | ❌ not done | reason … |
+| T4 | ↔ deviated from plan | what and why |
 
-ТЗ продукта (шаги 1–2) — один раз на проект и при change request.
+followed by **"Not done"** and **"Unsure about"** — always present, may say "nothing".
 
----
+A **Stop hook** 🆕 prevents a silent ending: while tasks are unticked or ACs unproven, the agent is sent back to finish
+or to list them explicitly under "Not done".
 
-## Сквозной пример: «Барбершоп — онлайн-запись»
+### ◆ Gate 4 — review and "done"
 
-1. **inputs**: клиент написал «хочу, чтобы клиенты сами записывались к мастерам онлайн».
-2. **/discover** спросил, среди прочего: «Может ли клиент записаться без регистрации?» — ты не знал →
-   ушло в вопросы клиенту → клиент: «только по номеру телефона, с SMS-кодом».
-3. **ТЗ**: `R-007 — Клиент записывается на свободный слот мастера после подтверждения номера по SMS.`
-   `features.md`: `003-online-booking → R-007, R-008` (MVP, порядок 3).
-4. **spec**: `003-AC2 — ЕСЛИ слот занят за время выбора, ТО СИСТЕМА ДОЛЖНА показать «Это время уже занято»…`
-   Must NOT: `не создавать запись без подтверждённого номера`.
-5. **plan**: матрица `003-AC2 → T3 → integration test [003-AC2] slot taken`.
-6. **implement**: сначала падающий тест `[003-AC2]`, потом код, commit `feat(003): T3 handle taken slot`.
-7. **verify**: `evidence.md`: `003-AC2 ✅ test [003-AC2] green; браузер 2026-10-12: открыл два окна, занял слот в первом, во втором увидел «Это время уже занято»`.
-8. **archive**: в `specs/booking.md` добавлено требование про занятый слот.
+1. `code-reviewer` 🆕 — **adversarial, fresh context**: sees the diff + spec + plan + Must NOT, **not the chat or the
+   author's reasoning**. Answers per AC: met / not met / violates Must NOT (⏳ topic 4).
+2. Findings are fixed; review repeats.
+3. `status: done` is only possible when every AC in `evidence.md` is proven — checked by a hook 🆕.
+   ✅ pilot rule: "built but not walked" = `review`, not `done`.
 
-Через полгода вопрос «почему так работает?» → `specs/booking.md` → `changes/archive/003…/spec.md` → `R-007` → `discovery.md` → ответ клиента. Каждое решение имеет источник.
+**How to check:** the report has no ❌/⚠️ rows, or each one is accepted by you; review has no open items.
 
 ---
 
-## Как мы проверим, что весь flow работает
+## Step 7. PR and deploy
 
-1. **Песочница** — игрушечный проект (например, тот же барбершоп), на котором проходим шаги 0–8 целиком.
-   Дёшево ломать, видно каждый шаг.
-2. **Пилот** — одна настоящая M-фича в PropTech OS через flow.
-3. **Второй проект** — следующий клиентский проект стартует с `/init-project`.
-   «Общим» считается то, что сработало на двух проектах.
+PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅. The PR body is generated from spec + completion report 🆕.
+
+## Step 8. Archive — update the truth about the system
+
+| | |
+|---|---|
+| **Command** | `/archive 003` 🆕 |
+| **Agent does** | applies the delta from `spec.md` to `specs/<capability>.md` (ADDED → add, MODIFIED → replace, REMOVED → delete); moves `changes/003-…` to `changes/archive/`; marks the feature in `features.md` and `PROGRESS.md` |
+| **How to check** | `specs/` describes the system as it works now; `changes/` contains only features in progress |
+
+This closes documentation drift mechanically: the system truth is updated by every feature, not "some day".
+
+---
+
+## Around every session
+
+- `/start` ✅ — reads `PROGRESS.md` + active `changes/`, says which feature is at which step, proposes a plan, waits for "go".
+- SessionStart hook 🆕 — the same state, injected automatically after compaction.
+- `/stop` ✅ — checks, updates `PROGRESS.md`, proposes commits, pushes.
+
+## Work sizes ✅ — how much flow is needed
+
+| Size | What | Steps |
+|---|---|---|
+| **S** | ≤2 files, no new screen/API/permission | fix → checks. No folder in `changes/` |
+| **M** | feature inside existing parts | steps 3–8, gates 2–4 |
+| **L** | new flow, many screens, real-time, permissions | steps 3–8 + separate spec-auditor + full walk of every AC |
+
+Product TZ (steps 1–2) — once per project and on change requests.
+
+## When something goes wrong — the machine ladder ([ADR-0010](adr/0010-adr-and-trap-policy.md))
+
+A mistake that happened once must not depend on someone remembering it. Take the first rung that works:
+**lint rule → test → hook → note with "why" in the folder's CLAUDE.md.**
+
+---
+
+## Worked example: "Barbershop — online booking"
+
+1. **inputs**: the client wrote "I want clients to book barbers online themselves".
+2. **/discover** asked, among others: "Can a client book without registering?" — you didn't know →
+   went to client questions → client: "phone number only, with an SMS code".
+3. **TZ**: `R-007 — A client books a free slot of a barber after confirming their phone number by SMS.`
+   `features.md`: `003-online-booking → R-007, R-008` (MVP, order 3).
+4. **spec**: `003-AC2 — IF the slot was taken while choosing, THEN THE SYSTEM SHALL show "This time is already taken"…`
+   Must NOT: `never create a booking without a confirmed phone number`.
+5. **plan**: matrix `003-AC2 → T3 → integration test [003-AC2] slot taken`.
+6. **implement**: first the failing test `[003-AC2]`, then code, commit `feat(003): T3 handle taken slot`, tick T3.
+7. **verify**: `evidence.md`: `003-AC2 ✅ test [003-AC2] green; browser 2026-10-12: two windows, took the slot in the first, the second showed "This time is already taken"`.
+8. **archive**: `specs/booking.md` gains the taken-slot requirement.
+
+Six months later, "why does it work like this?" → `specs/booking.md` → `changes/archive/003…/spec.md` → `R-007` →
+`discovery.md` → the client's answer. Every decision has a source.
+
+---
+
+## How we will prove the whole flow works
+
+1. **Sandbox** — a toy project (the barbershop) that goes through steps 0–8 end to end. Cheap to break, every step visible.
+2. **Pilot** — one real M feature in PropTech OS through the flow.
+3. **Second project** — the next client project starts with `/init-project`.
+   Something counts as "core" once it has worked on two projects.

@@ -1,24 +1,26 @@
-# ADR-0002: ТЗ из идеи создаётся интервью, а не генерацией; всё выведенное агентом — [ДОПУЩЕНИЕ]
+# ADR-0002: A TZ is built from an idea by interview, not generation; anything the agent inferred is marked [ASSUMPTION]
 
-- **Статус:** accepted
-- **Дата:** 2026-10-02
+- **Status:** accepted
+- **Date:** 2026-10-02
 
-## Контекст
-В большинстве будущих проектов клиент даёт только идею, ТЗ пишет пользователь. Если агент «пишет ТЗ»
-сам, он заполняет пробелы правдоподобной бизнес-логикой ещё до первой строки кода — худшее место для догадок.
+## Context
+In most future projects the client brings only an idea and the user writes the TZ. If the agent "writes the TZ"
+itself, it fills gaps with plausible business logic before the first line of code — the worst place to guess.
 
-## Решение
-1. `/discover` — агент берёт интервью у пользователя по одному вопросу, по фиксированному чеклисту;
-   чего пользователь не знает — уходит в «вопросы клиенту».
-2. `/write-tz` — собирает ТЗ по фиксированной структуре; всё, что агент вывел сам, помечает `[ДОПУЩЕНИЕ]`.
-3. ТЗ нельзя утвердить, пока есть `[ДОПУЩЕНИЕ]` или открытые вопросы.
-4. Требования имеют ID `R-NNN`. После утверждения ТЗ меняется только через change request `tz/changes/CR-NNN.md` + новую версию.
-5. Готовое ТЗ клиента (как в PropTech) кладётся read-only и проходит тот же гейт-review.
+## Decision
+1. `/discover` — the agent interviews the user one question at a time against a fixed checklist; what the user
+   doesn't know goes to "questions for the client".
+2. `/write-tz` — assembles the TZ in a fixed structure; anything the agent inferred is marked `[ASSUMPTION]`.
+3. A TZ cannot be approved while any `[ASSUMPTION]` or open question remains.
+4. Requirements have IDs `R-NNN`. After approval the TZ changes only through a change request
+   `tz/changes/CR-NNN.md` + a new version.
+5. A ready-made client TZ (as in PropTech) is stored read-only and goes through the same review gate.
 
-## Рассмотренные альтернативы
-- **Агент пишет ТЗ, человек читает** — человек плохо замечает правдоподобные выдумки при чтении.
-- **PRD-персона BMad (Analyst + PM)** — та же идея интервью, но тяжелее; берём чеклист, не персоны.
+## Alternatives considered
+- **Agent writes the TZ, human reads it** — humans are bad at spotting plausible inventions while reading.
+- **BMad Analyst + PM personas** — the same interview idea, heavier; we keep the checklist, not the personas.
 
-## Последствия
-- Discovery занимает время пользователя, зато ТЗ — его, а не модели.
-- Нужен скилл на основе `grilling` с чеклистом discovery.
+## Consequences
+- Discovery costs the user time, but the TZ is theirs, not the model's.
+- Needs a skill based on `grilling` with a discovery checklist.
+- The TZ is written in the project's `ui_language` (ADR-0011).

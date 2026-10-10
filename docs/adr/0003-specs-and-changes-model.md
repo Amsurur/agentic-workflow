@@ -1,24 +1,25 @@
-# ADR-0003: Модель specs/ (правда о системе) + changes/ (дельты фич) — по образцу OpenSpec, без его CLI
+# ADR-0003: specs/ (truth about the system) + changes/ (feature deltas), modelled on OpenSpec, without its CLI
 
-- **Статус:** accepted
-- **Дата:** 2026-10-02
+- **Status:** accepted
+- **Date:** 2026-10-02
 
-## Контекст
-Spec Kit, Kiro, Agent OS и story-файлы BMad описывают *изменение*, а не *систему*: после реализации
-спека устаревает (дрейф). В пилоте живые доки обновляются вручную (пример: стори sealed-screens перечисляет
-7 документов к правке). OpenSpec решает это разделением на текущую правду и дельты.
+## Context
+Spec Kit, Kiro, Agent OS and BMad story files describe a *change*, not the *system*: after implementation the spec
+goes stale (drift). In the pilot, living docs are updated by hand (the sealed-screens story lists 7 docs to edit).
+OpenSpec solves this by separating current truth from deltas.
 
-## Решение
-- `specs/<capability>.md` — как система работает сейчас, по возможностям.
-- `changes/NNN-slug/` — одна папка на фичу в работе: `spec.md` (с секцией дельты ADDED/MODIFIED/REMOVED), `plan.md`, `evidence.md`.
-- `/archive NNN` применяет дельту к `specs/` и переносит папку в `changes/archive/`.
-- Модель реализуем своими skills; CLI OpenSpec не ставим.
+## Decision
+- `specs/<capability>.md` — how the system works now, by capability.
+- `changes/NNN-slug/` — one folder per feature in progress: `spec.md` (with an ADDED/MODIFIED/REMOVED delta section),
+  `plan.md`, `evidence.md`.
+- `/archive NNN` applies the delta to `specs/` and moves the folder to `changes/archive/`.
+- We implement the model with our own skills; we do not install the OpenSpec CLI.
 
-## Рассмотренные альтернативы
-- **OpenSpec CLI** — второй набор команд рядом с нашими skills; два процесса в одном проекте.
-- **Только stories (как в пилоте)** — нет механического обновления правды о системе.
+## Alternatives considered
+- **OpenSpec CLI** — a second command set next to our skills; two processes in one project.
+- **Stories only (as in the pilot)** — no mechanical update of the system truth.
 
-## Последствия
-- `/archive` — обязательный последний шаг фичи.
-- PropTech не мигрируем: там правда о системе = ТЗ клиента + docs/*. Модель — для новых проектов.
-- Попробовать оригинальный OpenSpec можно на песочнице для сравнения.
+## Consequences
+- `/archive` is the mandatory last step of a feature.
+- PropTech is not migrated: its system truth is the client TZ + docs/*. The model is for new projects.
+- The original OpenSpec can be tried on the sandbox for comparison.

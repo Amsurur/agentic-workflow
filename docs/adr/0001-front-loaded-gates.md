@@ -1,24 +1,25 @@
-# ADR-0001: Все решения человека — до кода (гейты 1–3), дальше агент работает автономно
+# ADR-0001: All human decisions happen before code (gates 1–3); after that the agent works autonomously
 
-- **Статус:** accepted
-- **Дата:** 2026-10-02
+- **Status:** accepted
+- **Date:** 2026-10-02
 
-## Контекст
-Главные проблемы в пилоте (PropTech OS): агент делает «то, но плохо» и говорит «готово», когда не готово.
-Ошибка, пойманная в тексте ТЗ/spec/плана, стоит одной правки; та же ошибка после кода — переписывания.
-Пользователь хочет утверждать на ранних шагах и потом только «approve».
+## Context
+The main problems in the pilot (PropTech OS): the agent builds the right thing badly, and says "done" when it isn't.
+A mistake caught in the text of a TZ, spec or plan costs one edit; the same mistake after code costs a rewrite.
+The user wants to approve early and afterwards only say "approve".
 
-## Решение
-Flow имеет 4 гейта: (1) ТЗ продукта, (2) spec фичи, (3) план фичи, (4) evidence + review.
-Гейты 1–3 — человеческие, до кода. Каждый гейт = review свежим агентом → правки → `status: approved` в frontmatter → commit.
-После гейта 3 агент реализует автономно против закоммиченного контракта. Гейт 4 автоматизирован (hooks + reviewer), человек смотрит итог.
+## Decision
+The flow has 4 gates: (1) product TZ, (2) feature spec, (3) feature plan, (4) evidence + review.
+Gates 1–3 are human gates, before any code. Each gate = review by a fresh-context agent → fixes →
+`status: approved` in frontmatter → commit. After gate 3 the agent implements autonomously against the committed
+contract. Gate 4 is automated (hooks + reviewer); the human looks at the result.
 
-## Рассмотренные альтернативы
-- **Spec Kit целиком** — те же идеи (clarify, analyze), но свой набор команд и нет Must NOT / Evidence / размеров S/M/L.
-- **BMad целиком** — персоны и ритуалы тяжелы; story как контейнер контекста берём, роли — нет.
-- **Утверждение только в чате** — пропадает с сессией; утверждение должно быть в git.
+## Alternatives considered
+- **Spec Kit as-is** — same ideas (clarify, analyze), but its own command set and no Must NOT / Evidence / S-M-L sizing.
+- **BMad as-is** — personas and rituals are heavy; we keep the story as a context container, not the roles.
+- **Approval in chat only** — disappears with the session; approval must live in git.
 
-## Последствия
-- Каждый артефакт имеет frontmatter `status:` и меняет его только через гейт.
-- Нужен хук, который не даёт писать код без approved-плана (тема 3).
-- Медленнее старт фичи M/L; S-работа гейтов не проходит.
+## Consequences
+- Every artifact has a frontmatter `status:` that only changes through a gate.
+- A hook must prevent writing code without an approved plan (topic 3).
+- Starting an M/L feature is slower; S-size work skips the gates.

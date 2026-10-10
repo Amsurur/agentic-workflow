@@ -1,25 +1,26 @@
-# ADR-0004: AC в формате EARS с ID; сквозная трассировка R-ID → AC → задача → тест → evidence
+# ADR-0004: Acceptance criteria in EARS with IDs; traceability R-ID → AC → task → test → evidence
 
-- **Статус:** accepted
-- **Дата:** 2026-10-02
+- **Status:** accepted
+- **Date:** 2026-10-02
 
-## Контекст
-В пилоте AC пишутся свободным текстом и не связаны с тестами; «готово» проверяется на глаз.
+## Context
+In the pilot, ACs are free text and not linked to tests; "done" is judged by eye.
 
-## Решение
-- AC пишутся в EARS на языке UI проекта:
-  - `КОГДА <событие>, СИСТЕМА ДОЛЖНА <реакция>`
-  - `ПОКА <состояние>, СИСТЕМА ДОЛЖНА …`
-  - `ЕСЛИ <нежелательное>, ТО СИСТЕМА ДОЛЖНА …`
-  - `ГДЕ <опция включена>, СИСТЕМА ДОЛЖНА …`
-- ID: `<номер фичи>-AC<n>` (например `003-AC2`); каждый AC ссылается на R-ID из ТЗ.
-- План содержит матрицу покрытия «AC → задача → чем доказываем».
-- Имена тестов содержат ID: `it('[003-AC2] …')` — это позволяет скрипту найти тест для каждого AC.
-- `status: done` возможен только если каждый AC закрыт в `evidence.md`.
+## Decision
+- ACs are written in EARS, in the project's `ui_language` (ADR-0011). English patterns:
+  - `WHEN <event>, THE SYSTEM SHALL <response>`
+  - `WHILE <state>, THE SYSTEM SHALL …`
+  - `IF <unwanted condition>, THEN THE SYSTEM SHALL …`
+  - `WHERE <feature is enabled>, THE SYSTEM SHALL …`
+  Russian equivalents: `КОГДА … СИСТЕМА ДОЛЖНА`, `ПОКА …`, `ЕСЛИ … ТО …`, `ГДЕ …`.
+- ID: `<feature number>-AC<n>` (e.g. `003-AC2`); each AC references an R-ID from the TZ.
+- The plan contains a coverage matrix "AC → task → how it is proven".
+- Test names contain the ID: `it('[003-AC2] …')` — so a script can find the test for each AC.
+- `status: done` is only possible when every AC is closed in `evidence.md`.
 
-## Рассмотренные альтернативы
-- **Given/When/Then** — хорош для сценариев, но многословнее; можно использовать внутри тестов.
-- **Свободный текст (пилот)** — нельзя проверить автоматически.
+## Alternatives considered
+- **Given/When/Then** — good for scenarios but wordier; can be used inside tests.
+- **Free text (pilot)** — cannot be checked automatically.
 
-## Последствия
-- Проверки «analyze» (гейт 3) и «evidence» (гейт 4) могут быть скриптами, а не только мнением агента.
+## Consequences
+- The "analyze" check (gate 3) and the "evidence" check (gate 4) can be scripts, not only agent opinion.

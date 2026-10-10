@@ -1,23 +1,30 @@
 # Roadmap
 
-## Обсуждение (explain → discuss → advise → apply)
+## Discussion (explain → discuss → advise → apply)
 
-| # | Тема | Статус | Что решит для шаблона |
+| # | Topic | Status | What it settles for the template |
 |---|---|---|---|
-| 1 | Spec-driven: Spec Kit, Kiro, Agent OS vs BMad | ✅ решено → ADR-0001…0005 | flow, гейты, артефакты, трассировка |
-| 2 | Context engineering + ADR | ⏳ следующая | что в `CLAUDE.md` vs docs vs skills; как агент находит нужное; ADR в проектах; `workflow.config.yaml` |
-| 3 | Skills / subagents / hooks / MCP / plugins | ⏳ | что чем реализуем; какие гейты — хуки; структура плагина |
-| 4 | Качество AI-кода: adversarial review, evals, TDD | ⏳ | reviewer-агенты, что проверяется скриптом, evals для самих skills |
-| 5 | Оркестрация нескольких агентов | ⏳ | когда implementer/параллель, когда один агент |
+| 1 | Spec-driven: Spec Kit, Kiro, Agent OS vs BMad | ✅ ADR-0001…0005 | flow, gates, artifacts, traceability, plugin layers |
+| 2 | Context engineering + ADR | ✅ ADR-0006…0011 | context layers, `workflow.config.yaml`, session state, per-AC report, ADR + trap policy, language |
+| 3 | Skills / subagents / hooks / MCP / plugins | ⏳ next | what implements what; which gates are hooks; plugin structure |
+| 4 | AI code quality: adversarial review, evals, TDD | ⏳ | reviewer agents, script vs agent checks, evals for the skills themselves |
+| 5 | Multi-agent orchestration | ⏳ | when an implementer / parallel agents pay off, when one agent is enough |
 
-## Открытые вопросы, отложенные на темы
-- Какие проверки analyze/evidence делать скриптом, какие агентом (тема 4).
-- Хук «нет approved-плана — нельзя писать код»: как определять активную фичу (тема 3).
-- Язык артефактов: ТЗ/spec — на языке клиента; skills и код — на английском? (тема 2)
+## Open questions parked for later topics
+- Which analyze/evidence checks are scripts, which are agent judgement (topic 4).
+- "No approved plan → no source writes" hook: how the active change is detected (topic 3).
+- Stop hook loop guard and SessionStart output format (topic 3).
+- Final `workflow.config.yaml` schema (topic 3, when building).
+- Reviewer prompt + evidence format designed together (topic 4).
 
-## Постройка (после темы 5)
-1. Каркас плагина + `/init-project` + профиль `web`.
-2. Песочница «барбершоп»: шаги 0–8 целиком.
-3. Пилот: одна M-фича в PropTech OS через flow.
-4. Профили `backend`, `mobile`, `monorepo`.
-5. Второй реальный проект с `/init-project`.
+## Build (after topic 5)
+1. Plugin skeleton + `/init-project` + `web` profile.
+2. Sandbox "barbershop": steps 0–8 end to end.
+3. Pilot: one M feature in PropTech OS through the flow.
+4. `backend`, `mobile`, `monorepo` profiles.
+5. Second real project with `/init-project`.
+
+## Pilot follow-ups (PropTech OS, not template work)
+- Split docs over 15 KB (ApiContracts, KeyScreens, …) by capability (ADR-0006).
+- Extract decisions from phase summaries into ADRs; move facts/traps out of the decisions index (ADR-0010).
+- Triage Gotchas.md down the machine ladder (ADR-0010).
