@@ -1,0 +1,76 @@
+# Plugin structure
+
+How the core (ADR-0005) is laid out once it is built. Mechanism choices follow [ADR-0012](adr/0012-mechanism-map.md).
+Nothing here exists yet — this is the build target.
+
+```
+agentic-workflow/                      # this repo = plugin + its own marketplace
+├── .claude-plugin/
+│   ├── plugin.json                    # name, version, description
+│   └── marketplace.json               # lets projects add this repo as a marketplace
+│
+├── skills/                            # user-invoked procedures (judgement)
+│   ├── init-project/                  # step 0: layout, CLAUDE.md, workflow.config.yaml, .mcp.json, settings, GitHub auto-delete
+│   ├── discover/                      # step 1: one-question-at-a-time interview + checklist.md
+│   ├── write-tz/                      # step 2: TZ.md + features.md from discovery (templates per ui_language)
+│   ├── spec/                          # step 3: changes/NNN/spec.md + clarify, creates the work/ branch
+│   ├── plan/                          # step 4: plan.md + coverage matrix + proposed ADRs, runs analyze
+│   ├── implement/                     # step 5: TDD loop per task, tick tasks, per-AC report
+│   ├── verify/                        # step 6: runs checks, fills evidence.md, report, calls code-reviewer
+│   ├── archive/                       # step 8: apply delta to specs/, move folder, retro, prune branch
+│   ├── start/  stop/                  # session bookends
+│   ├── improve/                       # ADR-0016: turn the log into proposed ladder fixes (PR)
+│   └── workflow-guide/                # ADR-0018: interactive onboarding on the current project
+│
+├── agents/                            # isolated contexts (ADR-0015: reviewers are read-only, strongest model)
+│   ├── tz-reviewer.md
+│   ├── spec-reviewer.md
+│   ├── code-reviewer.md
+│   └── implementer.md                 # rule for when to use: topic 5
+│
+├── hooks/
+│   └── hooks.json                     # ADR-0014; commands point at ${CLAUDE_PLUGIN_ROOT}/scripts/*
+│
+├── scripts/                           # deterministic checks shared by skills and hooks
+│   ├── config.sh                      # read workflow.config.yaml
+│   ├── active-change.sh               # branch → NNN (ADR-0013)
+│   ├── gate-source-write.sh           # PreToolUse: source gate
+│   ├── gate-approved-artifacts.sh     # PreToolUse: approved TZ/spec/plan are frozen
+│   ├── stop-guard.sh                  # Stop: open tasks / unproven ACs / S grew to M
+│   ├── session-state.sh               # SessionStart: ≤30-line state block + first-run hint
+│   ├── analyze.sh                     # gate 3: AC ↔ task ↔ matrix ↔ R-ID consistency
+│   ├── evidence-check.sh              # gate 4: every AC proven
+│   ├── adr-index.sh                   # docs/adr/README.md
+│   └── log-event.sh                   # append to .workflow/log.jsonl (ADR-0016)
+│
+├── profiles/                          # stack defaults merged into workflow.config.yaml by /init-project
+│   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries
+│   ├── backend/                       # verify: api, recommended MCP: database (read-only)
+│   ├── mobile/                        # verify: simulator, recommended MCP: simulator + Figma
+│   └── monorepo/                      # per-package blocks
+│
+├── templates/                         # files /init-project and the skills copy into projects
+│   ├── CLAUDE.md                      # ≤ ~150 lines skeleton (ADR-0006)
+│   ├── workflow.config.yaml
+│   ├── TZ.md  spec.md  plan.md  evidence.md  adr.md
+│   └── settings.json                  # enabledPlugins + extraKnownMarketplaces + permissions deny
+│
+├── evals/                             # topic 4: tests for the skills and hooks themselves
+└── docs/                              # FLOW.md, PLUGIN.md, ADRs (this design)
+```
+
+## How a project gets it
+
+```bash
+/plugin marketplace add Amsurur/agentic-workflow
+/plugin install agentic-workflow@agentic-workflow
+/init-project
+```
+
+After `/init-project`, the project's `.claude/settings.json` declares the marketplace and the plugin, so the next
+person who opens the project is offered the install automatically (ADR-0018).
+
+## How it updates
+
+A change to this repo (usually a PR from `/improve`, ADR-0016) → version bump in `plugin.json` → `/plugin update`
+in each project → `docs/WORKFLOW.md` regenerated.

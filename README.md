@@ -9,7 +9,8 @@ Pilot: PropTech OS (frontend). No plugin code yet.
 ## Where to start reading
 1. [`docs/FLOW.md`](docs/FLOW.md) — the whole flow step by step: input, what the agent does, artifact, gate, how to check.
 2. [`docs/adr/README.md`](docs/adr/README.md) — why it is this way.
-3. [`ROADMAP.md`](ROADMAP.md) — what is decided, what is under discussion, what gets built.
+3. [`docs/PLUGIN.md`](docs/PLUGIN.md) — how the plugin is laid out (build target).
+4. [`ROADMAP.md`](ROADMAP.md) — what is decided, what is under discussion, what gets built.
 
 ## Three layers (ADR-0005)
 | Layer | What | Where it lives |

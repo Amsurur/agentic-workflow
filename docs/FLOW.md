@@ -76,7 +76,7 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 |---|---|
 | **Command** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
 | **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
-| **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.yaml` |
+| **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.yaml`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Output** | project skeleton, first commit |
 | **How to check** | `/workflow-check` 🆕 runs every command from the config once and checks all folders exist |
 
@@ -145,6 +145,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 |---|---|
 | **Command** | `/spec <feature from features.md>` 🆕 (in the pilot: part of `/plan-feature` ✅) |
 | **First** | the agent sizes the work: **S** → no spec, straight to fix + checks (✅ pilot). **M/L** → continue |
+| **Branch** | creates `work/<date>-NNN-slug` from `dev` — one branch per feature, all its sessions ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Agent does** | creates `changes/NNN-slug/spec.md`; then **clarify** — asks you the open questions one at a time and writes the answers into the spec |
 | **Output** | `spec.md` (status: draft) |
 
@@ -214,14 +215,15 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 | | |
 |---|---|
 | **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) |
-| **Branch** | `work/<date>-003-slug` from `dev` ✅ |
+| **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
 | **Loop per task** | test for the AC (red) → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` |
 | **Who writes code** | the main agent or the `implementer` subagent — selection rule ⏳ topic 5 |
 
 Automatic protection (hooks):
-- ✅ format + typecheck after every file write
-- ✅ block writes to protected paths (`paths.protected` in config)
-- 🆕 **block writes to source** while the active change has no `plan.md` with `status: approved` (⏳ topic 3)
+- 🆕 **source gate** ([ADR-0014](adr/0014-gate-hooks.md)): on `work/…-NNN-…` source writes need `changes/NNN/plan.md` with `status: approved`; `fix/…` is allowed (S); `dev`/`main` and other branches are blocked
+- 🆕 **frozen artifacts**: approved TZ / spec / plan bodies can't be edited (task ticks and Log stay writable)
+- ✅ block writes to protected paths (`paths.protected` + permissions deny)
+- fast per-file checks after every write; full typecheck + tests at each task commit and in the Stop hook
 - 🆕 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
 - ✅ lint module boundaries (stack profile)
 
@@ -249,11 +251,11 @@ Automatic protection (hooks):
 followed by **"Not done"** and **"Unsure about"** — always present, may say "nothing".
 
 A **Stop hook** 🆕 prevents a silent ending: while tasks are unticked or ACs unproven, the agent is sent back to finish
-or to list them explicitly under "Not done".
+or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md)).
 
 ### ◆ Gate 4 — review and "done"
 
-1. `code-reviewer` 🆕 — **adversarial, fresh context**: sees the diff + spec + plan + Must NOT, **not the chat or the
+1. `code-reviewer` 🆕 — **adversarial, fresh context, read-only, strongest model** ([ADR-0015](adr/0015-reviewer-agents.md)): sees the diff + spec + plan + Must NOT, **not the chat or the
    author's reasoning**. Answers per AC: met / not met / violates Must NOT (⏳ topic 4).
 2. Findings are fixed; review repeats.
 3. `status: done` is only possible when every AC in `evidence.md` is proven — checked by a hook 🆕.
@@ -272,7 +274,7 @@ PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅. T
 | | |
 |---|---|
 | **Command** | `/archive 003` 🆕 |
-| **Agent does** | applies the delta from `spec.md` to `specs/<capability>.md` (ADDED → add, MODIFIED → replace, REMOVED → delete); moves `changes/003-…` to `changes/archive/`; marks the feature in `features.md` and `PROGRESS.md` |
+| **Agent does** | applies the delta from `spec.md` to `specs/<capability>.md` (ADDED → add, MODIFIED → replace, REMOVED → delete); moves `changes/003-…` to `changes/archive/`; marks the feature in `features.md` and `PROGRESS.md`; runs the **retro** over `.workflow/log.jsonl` for this feature ([ADR-0016](adr/0016-improvement-loop.md)); deletes the merged local branch and prunes ([ADR-0013](adr/0013-branch-policy.md)) |
 | **How to check** | `specs/` describes the system as it works now; `changes/` contains only features in progress |
 
 This closes documentation drift mechanically: the system truth is updated by every feature, not "some day".
@@ -281,6 +283,7 @@ This closes documentation drift mechanically: the system truth is updated by eve
 
 ## Around every session
 
+- First time on a machine: SessionStart hints `/workflow-guide` 🆕 — an interactive walkthrough of the flow on this project ([ADR-0018](adr/0018-onboarding.md)).
 - `/start` ✅ — reads `PROGRESS.md` + active `changes/`, says which feature is at which step, proposes a plan, waits for "go".
 - SessionStart hook 🆕 — the same state, injected automatically after compaction.
 - `/stop` ✅ — checks, updates `PROGRESS.md`, proposes commits, pushes.
@@ -289,7 +292,7 @@ This closes documentation drift mechanically: the system truth is updated by eve
 
 | Size | What | Steps |
 |---|---|---|
-| **S** | ≤2 files, no new screen/API/permission | fix → checks. No folder in `changes/` |
+| **S** | ≤2 files, no new screen/API/permission | branch `fix/<slug>` → fix → checks. No folder in `changes/`. If it grows past 2 files the Stop hook says "this is M — run `/spec`" |
 | **M** | feature inside existing parts | steps 3–8, gates 2–4 |
 | **L** | new flow, many screens, real-time, permissions | steps 3–8 + separate spec-auditor + full walk of every AC |
 
@@ -299,6 +302,15 @@ Product TZ (steps 1–2) — once per project and on change requests.
 
 A mistake that happened once must not depend on someone remembering it. Take the first rung that works:
 **lint rule → test → hook → note with "why" in the folder's CLAUDE.md.**
+
+## How the flow gets better over time ([ADR-0016](adr/0016-improvement-loop.md))
+
+```
+hooks log every block, reviewer finding, ❌/⚠️ row, user correction → .workflow/log.jsonl
+  → /archive retro per feature → /improve proposes ladder fixes as a PR to agentic-workflow
+  → you approve, evals must not regress → /plugin update → every project gets it
+```
+The agent never edits its own rules without your approval.
 
 ---
 
