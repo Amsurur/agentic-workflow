@@ -218,7 +218,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 | **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
 | **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
 | **Changing a test** | allowed, but declared in the report as `↔ changed test [003-ACn]: why`; an undeclared change to a red-commit test = unfinished work (Stop hook) |
-| **Who writes code** | the main agent or the `implementer` subagent — selection rule ⏳ topic 5 |
+| **Who writes code** | the main agent (S, small M, anything coupled) or the `implementer` subagent on sonnet when the plan is approved and the work is mechanical; the brief is file references, and the orchestrator re-runs the checks itself ([ADR-0026](adr/0026-orchestration-rules.md)). A task that fails twice or is `BLOCKED` is retried on opus ([ADR-0024](adr/0024-model-routing.md)) |
 
 Automatic protection (hooks):
 - 🆕 **source gate** ([ADR-0014](adr/0014-gate-hooks.md)): on `work/…-NNN-…` source writes need `changes/NNN/plan.md` with `status: approved`; `fix/…` is allowed (S); `dev`/`main` and other branches are blocked
@@ -273,7 +273,12 @@ or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md))
 
 ## Step 7. PR and deploy
 
-PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅. The PR body is generated from spec + completion report 🆕.
+PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅.
+
+The PR explains the change in full ([ADR-0030](adr/0030-pr-as-explanation.md)) 🆕:
+- **body**, generated from `spec.md` + the completion report: what and why · how (decisions, ADRs) · **per-AC table with evidence** · deviations and "Not done" · how to check by hand · risks · files by area;
+- **a screenshot per UI-visible AC** from the `/verify` browser walk, stored in `changes/NNN/evidence/` and linked from the PR;
+- **an Artifact walkthrough** for L features, or on demand with `/explain-change NNN`.
 
 ## Step 8. Archive — update the truth about the system
 
@@ -286,6 +291,21 @@ PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅. T
 This closes documentation drift mechanically: the system truth is updated by every feature, not "some day".
 
 ---
+
+## Which model does what ([ADR-0024](adr/0024-model-routing.md), [ADR-0025](adr/0025-budget-profile.md))
+
+The strongest model writes and reviews **text** (TZ, spec, plan, review); sonnet executes the approved contract.
+
+| Step | Model · effort |
+|---|---|
+| session default | sonnet · medium |
+| discover, write-tz, spec, plan | opus · high (L plan: xhigh + ultrathink) |
+| reviewers / lenses | opus · high |
+| implement, implementer, review verification | sonnet · medium |
+| search / Explore | haiku · low |
+| start, stop, archive, guide | sonnet · low |
+
+The per-user `budget:` profile (`pro` default) sets how many review lenses and eval runs are used and whether background and parallel work is allowed.
 
 ## Around every session
 

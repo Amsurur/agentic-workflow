@@ -8,14 +8,16 @@
 | 2 | Context engineering + ADR | ✅ ADR-0006…0011 | context layers, `workflow.config.yaml`, session state, per-AC report, ADR + trap policy, language |
 | 3 | Skills / subagents / hooks / MCP / plugins | ✅ ADR-0012…0018, `docs/PLUGIN.md` | mechanism map, branches, gate hooks, reviewers, improvement loop, MCP, onboarding |
 | 4 | AI code quality: adversarial review, evals, TDD | ✅ ADR-0019…0023 | test policy, mutation testing, review pipeline, workflow evals, correction capture |
-| 5 | Multi-agent orchestration | ⏳ next | when an implementer / parallel agents pay off, when one agent is enough |
+| 5 | Multi-agent orchestration | ✅ ADR-0024…0030 | model routing, budget profile, orchestration rules, background routines, contract-first, token hygiene, PR as explanation |
+
+**Discussion is complete (30 ADRs). Next: build.**
 
 ## Open questions parked for later topics
 - Final `workflow.config.yaml` schema (when building).
 - Eval tooling: `claude plugin eval` vs skill-creator evals vs a small runner (when building).
 
-## Build (after topic 5)
-1. Plugin skeleton + `/init-project` + `web` profile.
+## Build — next
+1. Plugin skeleton + `/init-project` + `web` profile (routing frontmatter, budget profile, hooks with evals).
 2. Sandbox "barbershop": steps 0–8 end to end.
 3. Pilot: one M feature in PropTech OS through the flow.
 4. `backend`, `mobile`, `monorepo` profiles.
