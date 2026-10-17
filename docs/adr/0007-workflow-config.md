@@ -24,6 +24,9 @@ paths:
   source:    [src/]
   protected: [".env*", dist/, node_modules/]
   generated: []
+quality:                                  # ADR-0019, ADR-0020
+  e2e:      { command: npm run e2e, critical: [sign-in, payment] }
+  mutation: { tool: stryker, paths: [src/lib/payments/], threshold: 70 }
 packages: []   # monorepo: per-package { path, commands, verify }
 ```
 

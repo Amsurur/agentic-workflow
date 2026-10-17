@@ -20,12 +20,14 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   ├── archive/                       # step 8: apply delta to specs/, move folder, retro, prune branch
 │   ├── start/  stop/                  # session bookends
 │   ├── improve/                       # ADR-0016: turn the log into proposed ladder fixes (PR)
+│   ├── note/                          # ADR-0023: explicit correction → log
 │   └── workflow-guide/                # ADR-0018: interactive onboarding on the current project
 │
 ├── agents/                            # isolated contexts (ADR-0015: reviewers are read-only, strongest model)
 │   ├── tz-reviewer.md
 │   ├── spec-reviewer.md
 │   ├── code-reviewer.md
+│   ├── review-lens-*.md               # ADR-0021: ac / must-not+security / standards / tests
 │   └── implementer.md                 # rule for when to use: topic 5
 │
 ├── hooks/
@@ -41,7 +43,8 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   ├── analyze.sh                     # gate 3: AC ↔ task ↔ matrix ↔ R-ID consistency
 │   ├── evidence-check.sh              # gate 4: every AC proven
 │   ├── adr-index.sh                   # docs/adr/README.md
-│   └── log-event.sh                   # append to .workflow/log.jsonl (ADR-0016)
+│   ├── log-event.sh                   # append to .workflow/log.jsonl (ADR-0016)
+│   └── detect-correction.sh           # UserPromptSubmit: auto-log likely corrections (ADR-0023)
 │
 ├── profiles/                          # stack defaults merged into workflow.config.yaml by /init-project
 │   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries
@@ -55,7 +58,11 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   ├── TZ.md  spec.md  plan.md  evidence.md  adr.md
 │   └── settings.json                  # enabledPlugins + extraKnownMarketplaces + permissions deny
 │
-├── evals/                             # topic 4: tests for the skills and hooks themselves
+├── evals/                             # ADR-0022: tests for the workflow itself
+│   ├── hooks/                         # unit tests for hooks + scripts — every PR
+│   ├── reviewers/                     # seeded-bug suite: good change + injected defects → recall / precision
+│   ├── skills/                        # golden examples for discover / write-tz / spec / plan + rubrics
+│   └── incidents/                     # cases promoted from .workflow/log.jsonl
 └── docs/                              # FLOW.md, PLUGIN.md, ADRs (this design)
 ```
 
