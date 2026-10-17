@@ -216,7 +216,8 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 |---|---|
 | **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) |
 | **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
-| **Loop per task** | test for the AC (red) → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` |
+| **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
+| **Changing a test** | allowed, but declared in the report as `↔ changed test [003-ACn]: why`; an undeclared change to a red-commit test = unfinished work (Stop hook) |
 | **Who writes code** | the main agent or the `implementer` subagent — selection rule ⏳ topic 5 |
 
 Automatic protection (hooks):
@@ -227,7 +228,7 @@ Automatic protection (hooks):
 - 🆕 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
 - ✅ lint module boundaries (stack profile)
 
-**How to check:** one commit per task; each commit passes the checks; the AC test was written before the code (visible in history); ticked tasks in `plan.md` match the commits.
+**How to check:** one red + one green commit per task; each commit passes the checks; ticked tasks in `plan.md` match the commits.
 
 ---
 
@@ -236,7 +237,7 @@ Automatic protection (hooks):
 | | |
 |---|---|
 | **Command** | `/verify 003` 🆕 |
-| **Agent does** | runs every command from `workflow.config.yaml`; finds tests by ID `[003-ACn]`; verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
+| **Agent does** | runs every command from `workflow.config.yaml` (e2e included for critical L scenarios); finds tests by ID `[003-ACn]`; runs mutation testing if the diff touches `quality.mutation.paths` ([ADR-0020](adr/0020-mutation-testing.md)); verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
 | **Output** | `evidence.md` (per AC: how proven, date, result; plus typecheck, lint, tests, permissions) and the **completion report** |
 
 **Completion report** ([ADR-0009](adr/0009-per-ac-completion-report.md)) — generated from `plan.md` + `evidence.md`, never from memory:
@@ -255,8 +256,13 @@ or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md))
 
 ### ◆ Gate 4 — review and "done"
 
-1. `code-reviewer` 🆕 — **adversarial, fresh context, read-only, strongest model** ([ADR-0015](adr/0015-reviewer-agents.md)): sees the diff + spec + plan + Must NOT, **not the chat or the
-   author's reasoning**. Answers per AC: met / not met / violates Must NOT (⏳ topic 4).
+1. Review pipeline 🆕 ([ADR-0021](adr/0021-review-pipeline.md)) — **adversarial, fresh context, read-only, strongest model** ([ADR-0015](adr/0015-reviewer-agents.md));
+   sees the diff + spec + plan + Must NOT, **not the chat or the author's reasoning**:
+   ```
+   4 lenses in parallel: AC conformance · Must NOT / security / permissions · standards · test quality
+     → verify: every finding needs file:line + failure scenario, else dropped
+     → verdict per AC: ✅ met / ❌ not met / ⛔ violates Must NOT
+   ```
 2. Findings are fixed; review repeats.
 3. `status: done` is only possible when every AC in `evidence.md` is proven — checked by a hook 🆕.
    ✅ pilot rule: "built but not walked" = `review`, not `done`.
@@ -306,10 +312,11 @@ A mistake that happened once must not depend on someone remembering it. Take the
 ## How the flow gets better over time ([ADR-0016](adr/0016-improvement-loop.md))
 
 ```
-hooks log every block, reviewer finding, ❌/⚠️ row, user correction → .workflow/log.jsonl
+hooks log every block, reviewer finding, ❌/⚠️ row, user correction (/note or auto-detected, ADR-0023) → .workflow/log.jsonl
   → /archive retro per feature → /improve proposes ladder fixes as a PR to agentic-workflow
-  → you approve, evals must not regress → /plugin update → every project gets it
+  → you approve, evals must not regress (ADR-0022) → /plugin update → every project gets it
 ```
+Every confirmed incident also becomes a permanent eval case, so a mistake caught once is checked forever.
 The agent never edits its own rules without your approval.
 
 ---
