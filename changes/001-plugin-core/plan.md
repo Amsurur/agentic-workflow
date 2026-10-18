@@ -80,7 +80,7 @@ Modify:
 - [x] T1 — Templates and formats: `templates/*`, `schemas/workflow.config.schema.json`, ADR-0038 · AC: 001-AC12, 001-AC13 · files: templates/, schemas/, docs/adr/0038-config-as-json.md
 - [x] T2 — Core library: config loader + schema check, branch→change, frontmatter, artifact parsers (AC lines, tasks, matrix, evidence), path matching, git helpers, log writer — unit-tested · AC: 001-AC3, 001-AC12, 001-AC13, 001-AC15 · files: scripts/lib/*.mjs, evals/hooks/lib.test.mjs
 - [x] T3 — Plugin manifest + marketplace; `claude plugin validate --strict` passes · AC: 001-AC1, 001-AC2 · files: .claude-plugin/*.json
-- [ ] T4 — PreToolUse source gate (work / fix / dev-main / other) · AC: 001-AC3, 001-AC4, 001-AC5 · files: scripts/hooks/pre-tool-use.mjs, evals/hooks/pre-tool-use.test.mjs
+- [x] T4 — PreToolUse source gate (work / fix / dev-main / other) · AC: 001-AC3, 001-AC4, 001-AC5 · files: scripts/hooks/pre-tool-use.mjs, evals/hooks/pre-tool-use.test.mjs
 - [ ] T5 — PreToolUse frozen artifacts + protected paths (allow task ticks and `## Log`) · AC: 001-AC6, 001-AC7 · files: scripts/hooks/pre-tool-use.mjs, evals/hooks/frozen.test.mjs
 - [ ] T6 — Stop + SubagentStop guard (open tasks without "Not done", fix/ grew past 2 files, `stop_hook_active` pass-through) · AC: 001-AC8, 001-AC9, 001-AC10 · files: scripts/hooks/stop.mjs, scripts/hooks/subagent-stop.mjs, evals/hooks/stop.test.mjs
 - [ ] T7 — SessionStart state block (≤30 lines) · AC: 001-AC11 · files: scripts/hooks/session-start.mjs, evals/hooks/session-start.test.mjs
