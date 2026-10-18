@@ -43,6 +43,7 @@ test('[001-AC15] each block writes a log line', () => {
   assert.equal(JSON.parse(sub.out).decision, 'block');
 
   assert.deepEqual(log(dir).map(e => [e.event, e.rule, e.decision]), [['PreToolUse', 'source-gate', 'deny']]);
+  assert.equal(log(dir)[0].detail, 'Write src/a.ts', 'log keeps project-relative paths only (the log is committed)');
   assert.deepEqual(log(w).map(e => [e.event, e.rule, e.change]), [['Stop', 'open-tasks', '003'], ['SubagentStop', 'open-tasks', '003']]);
 });
 
