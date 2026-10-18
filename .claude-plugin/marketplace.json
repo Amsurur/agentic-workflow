@@ -1,0 +1,14 @@
+{
+  "name": "agentic-workflow",
+  "description": "Marketplace for the agentic-workflow plugin: one portable workflow for every project.",
+  "owner": {
+    "name": "Muhammadsurur Abdulloev"
+  },
+  "plugins": [
+    {
+      "name": "agentic-workflow",
+      "source": "./",
+      "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project."
+    }
+  ]
+}
