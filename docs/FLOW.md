@@ -26,6 +26,8 @@ which are written in the project's `ui_language` ([ADR-0011](adr/0011-language-p
    ◆ = gate: artifact is reviewed → you approve → status: approved → commit
 ```
 
+**We constrain outcomes, not process ([ADR-0031](adr/0031-constrain-outcomes-not-process.md)):** gates, ACs, Must NOT and evidence are permanent; step-by-step procedure in skills is temporary scaffolding that evals remove once a newer model no longer needs it.
+
 **Core principle ([ADR-0001](adr/0001-front-loaded-gates.md)):** every human decision happens before code (gates 1–3).
 A mistake caught there costs a text edit; the same mistake at gate 4 costs a rewrite. After gate 3 the agent works
 autonomously against a committed contract.
@@ -214,7 +216,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 | | |
 |---|---|
-| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) |
+| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) — in a **fresh session** after gate 3, in **auto mode**, with `/goal` = "all tasks ticked and `evidence-check.sh 003` passes" ([ADR-0034](adr/0034-fresh-session-and-goal.md), [ADR-0036](adr/0036-auto-mode-for-implementation.md)) |
 | **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
 | **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
 | **Changing a test** | allowed, but declared in the report as `↔ changed test [003-ACn]: why`; an undeclared change to a red-commit test = unfinished work (Stop hook) |
@@ -227,6 +229,8 @@ Automatic protection (hooks):
 - fast per-file checks after every write; full typecheck + tests at each task commit and in the Stop hook
 - 🆕 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
 - ✅ lint module boundaries (stack profile)
+
+**Session rule:** after two failed corrections on the same issue — `/note` it, `/clear`, restart from the plan with a sharper prompt ([ADR-0035](adr/0035-two-corrections-then-clear.md)).
 
 **How to check:** one red + one green commit per task; each commit passes the checks; ticked tasks in `plan.md` match the commits.
 
@@ -263,6 +267,7 @@ or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md))
      → verify: every finding needs file:line + failure scenario, else dropped
      → verdict per AC: ✅ met / ❌ not met / ⛔ violates Must NOT
    ```
+   Only **blocking** findings (broken AC, Must NOT, security/permissions, real bug) stop the gate; **optional** ones are listed once and never justify code for cases the spec doesn't require ([ADR-0033](adr/0033-review-blocking-findings.md)).
 2. Findings are fixed; review repeats.
 3. `status: done` is only possible when every AC in `evidence.md` is proven — checked by a hook 🆕.
    ✅ pilot rule: "built but not walked" = `review`, not `done`.
@@ -276,6 +281,7 @@ or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md))
 PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅.
 
 The PR explains the change in full ([ADR-0030](adr/0030-pr-as-explanation.md)) 🆕:
+- written in the user's language — Russian by default ([ADR-0037](adr/0037-russian-pr-and-artifacts.md));
 - **body**, generated from `spec.md` + the completion report: what and why · how (decisions, ADRs) · **per-AC table with evidence** · deviations and "Not done" · how to check by hand · risks · files by area;
 - **a screenshot per UI-visible AC** from the `/verify` browser walk, stored in `changes/NNN/evidence/` and linked from the PR;
 - **an Artifact walkthrough** for L features, or on demand with `/explain-change NNN`.
@@ -301,7 +307,8 @@ The strongest model writes and reviews **text** (TZ, spec, plan, review); sonnet
 | session default | sonnet · medium |
 | discover, write-tz, spec, plan | opus · high (L plan: xhigh + ultrathink) |
 | reviewers / lenses | opus · high |
-| implement, implementer, review verification | sonnet · medium |
+| implement, implementer | `pro`: sonnet · medium (escalate to opus); `max`/`api`: opus · medium ([ADR-0032](adr/0032-implementation-model-by-budget.md)) |
+| review verification | sonnet · medium |
 | search / Explore | haiku · low |
 | start, stop, archive, guide | sonnet · low |
 
