@@ -21,14 +21,15 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   ├── start/  stop/                  # session bookends
 │   ├── improve/                       # ADR-0016: turn the log into proposed ladder fixes (PR)
 │   ├── note/                          # ADR-0023: explicit correction → log
-│   └── workflow-guide/                # ADR-0018: interactive onboarding on the current project
+│   ├── workflow-guide/                # ADR-0018: interactive onboarding on the current project
+│   └── explain-change/                # ADR-0030: Artifact walkthrough of a change (L features / on demand)
 │
 ├── agents/                            # isolated contexts (ADR-0015: reviewers are read-only, strongest model)
 │   ├── tz-reviewer.md
 │   ├── spec-reviewer.md
 │   ├── code-reviewer.md
 │   ├── review-lens-*.md               # ADR-0021: ac / must-not+security / standards / tests
-│   └── implementer.md                 # rule for when to use: topic 5
+│   └── implementer.md                 # ADR-0026: approved mechanical plans; sonnet; escalate to opus on failure
 │
 ├── hooks/
 │   └── hooks.json                     # ADR-0014; commands point at ${CLAUDE_PLUGIN_ROOT}/scripts/*
@@ -47,7 +48,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   └── detect-correction.sh           # UserPromptSubmit: auto-log likely corrections (ADR-0023)
 │
 ├── profiles/                          # stack defaults merged into workflow.config.yaml by /init-project
-│   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries
+│   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries, TS code-intelligence plugin, test-output filter (ADR-0029)
 │   ├── backend/                       # verify: api, recommended MCP: database (read-only)
 │   ├── mobile/                        # verify: simulator, recommended MCP: simulator + Figma
 │   └── monorepo/                      # per-package blocks
@@ -65,6 +66,20 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   └── incidents/                     # cases promoted from .workflow/log.jsonl
 └── docs/                              # FLOW.md, PLUGIN.md, ADRs (this design)
 ```
+
+## Model routing in frontmatter (ADR-0024)
+
+Every skill and agent declares its model, so routing travels with the plugin:
+
+```yaml
+---
+name: plan
+model: opus
+effort: high
+---
+```
+
+The per-user budget profile lives in `~/.claude/agentic-workflow.yaml` (`budget: pro | max | api`, ADR-0025).
 
 ## How a project gets it
 
