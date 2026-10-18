@@ -44,12 +44,71 @@ function sourceGate(rel, projectDir, config) {
   return ALLOW;
 }
 
+const FROZEN_TARGET = /^(tz\/TZ\.md|changes\/(archive\/)?[^/]+\/(spec|plan)\.md)$/;
+const TASK_TICK = /^(\s*-\s+\[)[xX ](\]\s+T\d+\s+[—–-])/;
+
+/** The text that must not change once approved: body without the Log section, task ticks ignored. */
+function frozenPart(text) {
+  const { body } = parseFrontmatter(text);
+  const out = [];
+  let inLog = false;
+  for (const line of body.split(/\r?\n/)) {
+    if (/^##\s+/.test(line)) inLog = /^##\s+Log\s*$/i.test(line.trim());
+    if (inLog) continue;
+    out.push(line.replace(TASK_TICK, '$1 $2'));
+  }
+  return out.join('\n').trim();
+}
+
+/** Content of the file after the tool runs, or null when it can't be computed (the tool will fail on its own). */
+function nextContent(current, input) {
+  const ti = input.tool_input || {};
+  if (input.tool_name === 'Write') return ti.content ?? null;
+  const apply = (text, { old_string, new_string, replace_all }) => {
+    if (typeof old_string !== 'string' || !text.includes(old_string)) return null;
+    return replace_all ? text.split(old_string).join(new_string ?? '') : text.replace(old_string, () => new_string ?? '');
+  };
+  if (input.tool_name === 'Edit') return apply(current, ti);
+  if (input.tool_name === 'MultiEdit' && Array.isArray(ti.edits)) {
+    let t = current;
+    for (const e of ti.edits) { t = apply(t, e); if (t === null) return null; }
+    return t;
+  }
+  return null;
+}
+
+function frozenGate(rel, abs, input) {
+  const current = readIf(abs);
+  if (current === null) return ALLOW;
+  const status = parseFrontmatter(current).data.status;
+  if (!FROZEN.includes(status)) return ALLOW;
+  const next = nextContent(current, input);
+  if (next === null) return ALLOW;
+  const isTz = rel === 'tz/TZ.md';
+  const how = isTz
+    ? 'An approved TZ changes only through a change request: write `tz/changes/CR-NNN.md` and bump the TZ version.'
+    : 'Once approved, only task ticks (`- [ ]` → `- [x]`), the `## Log` section and a forward status change are editable. To change scope, stop and ask the user — a changed spec or plan needs a new approval.';
+  const nextStatus = parseFrontmatter(next).data.status;
+  if (!FROZEN.includes(nextStatus)) {
+    return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}"; setting it back to "${nextStatus ?? 'no status'}" would unfreeze it. ${how}` };
+  }
+  if (frozenPart(current) !== frozenPart(next)) {
+    return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}" and its body is frozen. ${how}` };
+  }
+  return ALLOW;
+}
+
 /** @returns {{decision:'allow'|'deny', rule?:string, reason?:string, change?:string}} */
 export function decidePreToolUse(input, { projectDir, config }) {
   if (!config || !WRITE_TOOLS.includes(input?.tool_name)) return ALLOW;
   const ti = input.tool_input || {};
-  const rel = toRel(projectDir, ti.file_path || ti.notebook_path);
+  const abs = ti.file_path || ti.notebook_path;
+  const rel = toRel(projectDir, abs);
   if (!rel) return ALLOW;
+  if (matchesAny(rel, config.paths.protected) || matchesAny(rel, config.paths.generated)) {
+    return { decision: 'deny', rule: 'protected-path', reason: `\`${rel}\` is a protected path in workflow.config.json (paths.protected / paths.generated) and must not be written by the agent.` };
+  }
+  if (FROZEN_TARGET.test(rel)) return frozenGate(rel, join(projectDir, rel), input);
   if (matchesAny(rel, config.paths.source)) return sourceGate(rel, projectDir, config);
   return ALLOW;
 }
