@@ -1,10 +1,10 @@
 // Gate decisions (ADR-0014). Pure logic over the project's files and git state; hook entry points only do I/O.
 import { join } from 'node:path';
 import { parseBranch } from './branch.mjs';
-import { currentBranch } from './git.mjs';
+import { currentBranch, changedFiles } from './git.mjs';
 import { toRel, matchesAny } from './paths.mjs';
 import { parseFrontmatter, FROZEN } from './frontmatter.mjs';
-import { findChangeDir, readIf } from './artifacts.mjs';
+import { findChangeDir, readIf, parseTasks } from './artifacts.mjs';
 
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const ALLOW = { decision: 'allow' };
@@ -111,4 +111,46 @@ export function decidePreToolUse(input, { projectDir, config }) {
   if (FROZEN_TARGET.test(rel)) return frozenGate(rel, join(projectDir, rel), input);
   if (matchesAny(rel, config.paths.source)) return sourceGate(rel, projectDir, config);
   return ALLOW;
+}
+
+const NOT_DONE = /(not done|не сделано)/i;
+
+/** True when every id appears after a "Not done" / "Не сделано" marker in the message. */
+export function listedAsNotDone(message, ids) {
+  const m = NOT_DONE.exec(message || '');
+  if (!m) return false;
+  const tail = message.slice(m.index);
+  return ids.every(id => new RegExp(`(^|[^\\w])${id}(?!\\d)`).test(tail));
+}
+
+const sourceChanges = (projectDir, config) =>
+  changedFiles(projectDir, config.branches.base).filter(f => matchesAny(f, config.paths.source));
+
+/** Stop and SubagentStop (ADR-0009, ADR-0014, ADR-0026). @returns {{decision:'allow'|'block', rule?, reason?, change?}} */
+export function decideStop(input, { projectDir, config }) {
+  if (!config || input?.stop_hook_active) return ALLOW;
+  const who = input.hook_event_name === 'SubagentStop' ? 'This subagent' : 'You';
+  const b = branchInfo(projectDir, config);
+
+  if (b.kind === 'fix') {
+    const files = sourceChanges(projectDir, config);
+    if (files.length > 2) {
+      return { decision: 'block', rule: 'fix-too-big',
+        reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/spec NNN\`.` };
+    }
+    return ALLOW;
+  }
+  if (b.kind !== 'work') return ALLOW;
+
+  const { dir, status } = changeStatus(projectDir, b.change, 'plan.md');
+  if (!dir || !FROZEN.includes(status)) return ALLOW;
+  const tasks = parseTasks(readIf(join(dir, 'plan.md')));
+  const open = tasks.filter(t => !t.done);
+  if (!open.length) return ALLOW;
+  const started = tasks.some(t => t.done) || sourceChanges(projectDir, config).length > 0;
+  if (!started) return ALLOW;
+  if (listedAsNotDone(input.last_assistant_message, open.map(t => t.id))) return ALLOW;
+  const list = open.map(t => `${t.id} — ${t.text}`).join('; ');
+  return { decision: 'block', rule: 'open-tasks', change: b.change,
+    reason: `${who} cannot stop silently: feature ${b.change} has open tasks: ${list}. Either finish them (tick each in plan.md after its commit), or end with the per-AC report and list every open task under a "Not done" heading with the reason (ADR-0009).` };
 }
