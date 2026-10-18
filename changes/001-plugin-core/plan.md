@@ -84,7 +84,7 @@ Modify:
 - [x] T5 — PreToolUse frozen artifacts + protected paths (allow task ticks and `## Log`) · AC: 001-AC6, 001-AC7 · files: scripts/hooks/pre-tool-use.mjs, evals/hooks/frozen.test.mjs
 - [x] T6 — Stop + SubagentStop guard (open tasks without "Not done", fix/ grew past 2 files, `stop_hook_active` pass-through) · AC: 001-AC8, 001-AC9, 001-AC10 · files: scripts/hooks/stop.mjs, scripts/hooks/subagent-stop.mjs, evals/hooks/stop.test.mjs
 - [x] T7 — SessionStart state block (≤30 lines) · AC: 001-AC11 · files: scripts/hooks/session-start.mjs, evals/hooks/session-start.test.mjs
-- [ ] T8 — `analyze` and `evidence-check` CLIs · AC: 001-AC12, 001-AC13 · files: scripts/analyze.mjs, scripts/evidence-check.mjs, evals/hooks/analyze.test.mjs
+- [x] T8 — `analyze` and `evidence-check` CLIs · AC: 001-AC12, 001-AC13 · files: scripts/analyze.mjs, scripts/evidence-check.mjs, evals/hooks/analyze.test.mjs
 - [ ] T9 — Fail-open wrapper + block logging in every entry point · AC: 001-AC14, 001-AC15 · files: scripts/lib/log.mjs, scripts/hooks/*.mjs, evals/hooks/fail-open.test.mjs
 - [ ] T10 — UserPromptSubmit correction detector · AC: 001-AC16 · files: scripts/hooks/user-prompt-submit.mjs, evals/hooks/corrections.test.mjs
 - [ ] T11 — `hooks/hooks.json` wiring (exec form) + `package.json` + GitHub Actions CI (node tests + validate) · AC: 001-AC2, 001-AC17 · files: hooks/hooks.json, package.json, .github/workflows/ci.yml
