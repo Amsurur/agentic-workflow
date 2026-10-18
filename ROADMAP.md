@@ -10,7 +10,9 @@
 | 4 | AI code quality: adversarial review, evals, TDD | ✅ ADR-0019…0023 | test policy, mutation testing, review pipeline, workflow evals, correction capture |
 | 5 | Multi-agent orchestration | ✅ ADR-0024…0030 | model routing, budget profile, orchestration rules, background routines, contract-first, token hygiene, PR as explanation |
 
-**Discussion is complete (30 ADRs). Next: build.**
+| — | Check against the Claude Code team's advice (Boris Cherny, official best practices) | ✅ ADR-0031…0037 | outcomes over process, implementation model by budget, blocking review findings, fresh session + /goal, two corrections → /clear, auto mode, Russian PRs |
+
+**Discussion is complete (37 ADRs). Next: build.**
 
 ## Open questions parked for later topics
 - Final `workflow.config.yaml` schema (when building).
