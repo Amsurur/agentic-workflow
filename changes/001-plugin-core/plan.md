@@ -88,7 +88,7 @@ Modify:
 - [x] T9 — Fail-open wrapper + block logging in every entry point · AC: 001-AC14, 001-AC15 · files: scripts/lib/log.mjs, scripts/hooks/*.mjs, evals/hooks/fail-open.test.mjs
 - [x] T10 — UserPromptSubmit correction detector · AC: 001-AC16 · files: scripts/hooks/user-prompt-submit.mjs, evals/hooks/corrections.test.mjs
 - [x] T11 — `hooks/hooks.json` wiring (exec form) + `package.json` + GitHub Actions CI (node tests + validate) · AC: 001-AC2, 001-AC17 · files: hooks/hooks.json, package.json, .github/workflows/ci.yml
-- [ ] T12 — Smoke walk in a throwaway sandbox repo with `--plugin-dir`: trigger each hook once, record transcript excerpts in evidence; write `specs/gates.md`; update README/PLUGIN/ROADMAP · AC: 001-AC2, 001-AC3, 001-AC8, 001-AC11 · files: specs/gates.md, README.md, docs/PLUGIN.md, ROADMAP.md
+- [x] T12 — Smoke walk in a throwaway sandbox repo with `--plugin-dir`: trigger each hook once, record transcript excerpts in evidence; write `specs/gates.md`; update README/PLUGIN/ROADMAP · AC: 001-AC2, 001-AC3, 001-AC8, 001-AC11 · files: specs/gates.md, README.md, docs/PLUGIN.md, ROADMAP.md
 
 ## Coverage matrix
 | AC | Task | Proven by |

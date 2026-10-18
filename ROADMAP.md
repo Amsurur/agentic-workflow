@@ -19,7 +19,8 @@
 - Eval tooling: `claude plugin eval` vs skill-creator evals vs a small runner (when building).
 
 ## Build — next
-1. Plugin skeleton + `/init-project` + `web` profile (routing frontmatter, budget profile, hooks with evals).
+1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1).
+1b. Skills + agents + `/init-project` + `web` profile (routing frontmatter, budget profile, plugin evals) → change 002.
 2. Sandbox "barbershop": steps 0–8 end to end.
 3. Pilot: one M feature in PropTech OS through the flow.
 4. `backend`, `mobile`, `monorepo` profiles.
