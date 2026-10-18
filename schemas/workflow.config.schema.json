@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Amsurur/agentic-workflow/schemas/workflow.config.schema.json",
+  "title": "agentic-workflow project config",
+  "type": "object",
+  "required": ["version", "project", "commands", "paths"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "project": {
+      "type": "object",
+      "required": ["name", "type", "ui_language"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["web", "backend", "mobile", "monorepo"] },
+        "ui_language": { "type": "string", "minLength": 2 }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "properties": {
+        "typecheck": { "type": "string" }, "lint": { "type": "string" }, "test": { "type": "string" },
+        "test_one": { "type": "string" }, "build": { "type": "string" }, "e2e": { "type": "string" }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "properties": {
+        "method": { "enum": ["browser", "api", "simulator", "none"] },
+        "dev_server": { "type": "string" }, "url": { "type": "string" }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "source": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "tests": { "type": "array", "items": { "type": "string" } },
+        "protected": { "type": "array", "items": { "type": "string" } },
+        "generated": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "branches": {
+      "type": "object",
+      "properties": {
+        "base": { "type": "string" },
+        "protected": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "quality": { "type": "object" },
+    "packages": { "type": "array" }
+  }
+}
