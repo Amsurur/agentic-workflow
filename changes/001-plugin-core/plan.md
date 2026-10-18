@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "001"
 spec: changes/001-plugin-core/spec.md
 created: 2026-10-18
@@ -119,3 +119,6 @@ Modify:
 
 ## Model routing (ADR-0024, ADR-0032)
 Implementation on `budget: pro`: sonnet · medium, mechanical tasks T1–T11 can go to `implementer`; the orchestrator re-runs `npm test` itself. Review at gate 4: opus, lenses merged to 2 (pro profile, but this is L → 4 lenses per ADR-0025).
+
+## Log
+- 2026-10-18 — gate 3 passed: plan approved by the user (D1 Node ≥ 20, D2 JSON config / ADR-0038 accepted).
