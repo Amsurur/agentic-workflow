@@ -58,4 +58,6 @@ test('allowed actions print nothing; session start prints the state; no config i
     assert.equal(x.out.trim(), '', name);
   }
   assert.deepEqual(log(dir), []);
+  hook('stop', bare, null, '{not json');
+  assert.ok(!existsSync(join(bare, '.workflow')), 'no log folder in a project without workflow.config.json');
 });
