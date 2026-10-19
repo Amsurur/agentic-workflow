@@ -50,7 +50,13 @@ against fixture repositories, and CI runs it on every PR with no model calls. Ho
 
 **Plan task line:** `- [ ] T3 — <text> · AC: 003-AC2, 003-AC3 · files: src/a.ts, src/b.ts` (`[x]` when done)
 
-**Coverage matrix:** the first markdown table under `## Coverage matrix` with columns `AC | Task | Proven by`.
+**Coverage matrix:** the first markdown table under `- [ ] T13 — `docs/GUIDE.ru.md`: glossary, folder map, scripts explained, "after a break" checklist (Russian) · AC: 001-AC11 · files: docs/GUIDE.ru.md, README.md
+- [ ] T14 — Consolidate scripts: one hook dispatcher `scripts/hook.mjs <Event>`, one CLI `scripts/check.mjs analyze|evidence`, lib merged to config/util/artifacts/gates/state/checks/prompts; behaviour unchanged, tests green · AC: 001-AC2, 001-AC12, 001-AC13 · files: scripts/, hooks/hooks.json, package.json, evals/hooks/
+- [ ] T15 — Review fixes (gate 4 blocking findings): case-insensitive + realpath paths; only the last `## Log` is exempt; workflow.config.json and .workflow/ always protected; uncomputable edit of a frozen file denied; Stop needs the Not-done marker and counts any non-changes/ file as started; unborn/detached/no-git branches blocked; evidence-check requires an ID test whenever the proof is a test; logs carry change/detail, relative and redacted; docs/schema/CI fixes; missing tests (MultiEdit, replace_all, marker, id boundary, entry points, hooks.json wiring, archive, generated) · AC: 001-AC3, 001-AC5, 001-AC6, 001-AC7, 001-AC8, 001-AC10, 001-AC11, 001-AC13, 001-AC15 · files: scripts/lib/*, evals/hooks/*, docs/*, schemas/*, .github/workflows/ci.yml
+- [ ] T16 — Approval signal: UserPromptSubmit records an explicit user approval (session id + time) in `.workflow/local/approvals.json`; PreToolUse allows a status change to approved (or a new approved file) only after such an approval newer than the document · AC: 001-AC18 · files: scripts/lib/prompts.mjs, scripts/lib/gates.mjs, evals/hooks/approval.test.mjs
+- [ ] T17 — Evidence and per-AC completion report; PR · AC: 001-AC1, 001-AC2, 001-AC17 · files: changes/001-plugin-core/evidence.md
+
+## Coverage matrix` with columns `AC | Task | Proven by`.
 
 **Evidence row:** table under `## Evidence` with columns `AC | Status | Evidence`; status cell starts with `✅`, `⚠️` or `❌`.
 
@@ -90,6 +96,12 @@ Modify:
 - [x] T11 — `hooks/hooks.json` wiring (exec form) + `package.json` + GitHub Actions CI (node tests + validate) · AC: 001-AC2, 001-AC17 · files: hooks/hooks.json, package.json, .github/workflows/ci.yml
 - [x] T12 — Smoke walk in a throwaway sandbox repo with `--plugin-dir`: trigger each hook once, record transcript excerpts in evidence; write `specs/gates.md`; update README/PLUGIN/ROADMAP · AC: 001-AC2, 001-AC3, 001-AC8, 001-AC11 · files: specs/gates.md, README.md, docs/PLUGIN.md, ROADMAP.md
 
+- [ ] T13 — `docs/GUIDE.ru.md`: glossary, folder map, scripts explained, "after a break" checklist (Russian) · AC: 001-AC11 · files: docs/GUIDE.ru.md, README.md
+- [ ] T14 — Consolidate scripts: one hook dispatcher `scripts/hook.mjs <Event>`, one CLI `scripts/check.mjs analyze|evidence`, lib merged to config/util/artifacts/gates/state/checks/prompts; behaviour unchanged, tests green · AC: 001-AC2, 001-AC12, 001-AC13 · files: scripts/, hooks/hooks.json, package.json, evals/hooks/
+- [ ] T15 — Review fixes (gate 4 blocking findings): case-insensitive + realpath paths; only the last `## Log` is exempt; workflow.config.json and .workflow/ always protected; uncomputable edit of a frozen file denied; Stop needs the Not-done marker and counts any non-changes/ file as started; unborn/detached/no-git branches blocked; evidence-check requires an ID test whenever the proof is a test; logs carry change/detail, relative and redacted; docs/schema/CI fixes; missing tests (MultiEdit, replace_all, marker, id boundary, entry points, hooks.json wiring, archive, generated) · AC: 001-AC3, 001-AC5, 001-AC6, 001-AC7, 001-AC8, 001-AC10, 001-AC11, 001-AC13, 001-AC15 · files: scripts/lib/*, evals/hooks/*, docs/*, schemas/*, .github/workflows/ci.yml
+- [ ] T16 — Approval signal: UserPromptSubmit records an explicit user approval (session id + time) in `.workflow/local/approvals.json`; PreToolUse allows a status change to approved (or a new approved file) only after such an approval newer than the document · AC: 001-AC18 · files: scripts/lib/prompts.mjs, scripts/lib/gates.mjs, evals/hooks/approval.test.mjs
+- [ ] T17 — Evidence and per-AC completion report; PR · AC: 001-AC1, 001-AC2, 001-AC17 · files: changes/001-plugin-core/evidence.md
+
 ## Coverage matrix
 | AC | Task | Proven by |
 |---|---|---|
@@ -109,7 +121,8 @@ Modify:
 | 001-AC14 | T9 | test `[001-AC14] crashing hook fails open and logs` |
 | 001-AC15 | T2, T9 | test `[001-AC15] each block writes a log line` |
 | 001-AC16 | T10 | test `[001-AC16] correction phrases logged with source auto, prompt unchanged` |
-| 001-AC17 | T11 | CI run on the PR (link in evidence) |
+| 001-AC17 | T11, T17 | CI run on the PR (link in evidence) |
+| 001-AC18 | T16 | test `[001-AC18] approval needs an explicit user approval after the last change` |
 
 ## Risks
 - `claude plugin validate` may not be installable in CI (auth / early access) → fall back to a local run recorded in evidence; CI still runs all node tests.
@@ -122,3 +135,4 @@ Implementation on `budget: pro`: sonnet · medium, mechanical tasks T1–T11 can
 
 ## Log
 - 2026-10-18 — gate 3 passed: plan approved by the user (D1 Node ≥ 20, D2 JSON config / ADR-0038 accepted).
+- 2026-10-19 — gate 4 review (4 lenses) found blocking gaps; user approved scope addition T13–T17 and AC18 ("go, да"). Plan re-approved.
