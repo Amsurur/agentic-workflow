@@ -147,3 +147,13 @@ test('[001-AC15] block records carry feature, details and time; nothing absolute
   assert.ok(err && !err.detail.includes(p2) && !err.detail.includes(process.env.HOME || '/nonexistent-home'), 'stack traces are made relative');
   assert.doesNotMatch(detectCorrection('wrong, use key sk-abcdefghijklmnopqrstuvwxyz0123 please').excerpt, /sk-abcdef/);
 });
+
+test('[001-AC13] test proofs are recognised in Russian and by tool name', () => {
+  const dir = makeRepo({ base: {
+    [C + 'spec.md']: spec('003', [[1, 'R-1'], [2, 'R-1'], [3, 'R-1'], [4, 'R-1']]),
+    [C + 'plan.md']: plan('003', [[1, true, [1, 2, 3, 4]]], [[1, 'T1', 'юнит-тест'], [2, 'T1', 'e2e (Playwright)'], [3, 'T1', 'vitest'], [4, 'T1', 'browser walk']]),
+    [C + 'evidence.md']: evidence('003', [[1, '✅', 'x'], [2, '✅', 'x'], [3, '✅', 'x'], [4, '✅', 'walk'] ]) } });
+  const p = evidenceCheck(dir, '003', loadConfig(dir).config).join('\n');
+  for (const n of [1, 2, 3]) assert.match(p, new RegExp(`003-AC${n}: no test named`));
+  assert.doesNotMatch(p, /003-AC4: no test/);
+});

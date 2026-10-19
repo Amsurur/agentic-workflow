@@ -43,7 +43,7 @@ test('[001-AC18] a new file cannot be born approved without the user', () => {
   const w = { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: plan('003', [[1, false, [1]]], []) } };
   assert.equal(pre(dir, w).rule, 'approval');
   record(dir, 's1', Date.now());
-  assert.equal(pre(dir, w).decision, 'allow');
+  assert.equal(pre(dir, w).rule, 'approval', 'the user cannot have seen a document that does not exist yet');
   assert.equal(pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, 'changes/003-online-booking/spec.md'), content: '---\nstatus: draft\n---\n# x' } }).decision, 'allow', 'drafts need nothing');
 });
 
@@ -64,4 +64,13 @@ test('[001-AC18] the user prompt records approvals; negations and pasted text do
 test('[001-AC18] approval phrases', () => {
   for (const p of ['утверждаю', 'go', 'go, да', 'Approve', 'approved, ship it', 'LGTM', 'утверждено']) assert.ok(detectApproval(p), p);
   for (const p of ['не утверждаю', 'not approved yet', 'gotcha', 'google it']) assert.equal(detectApproval(p), false, p);
+});
+
+test('[001-AC18] approving cannot change the content in the same edit', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: draft } });
+  record(dir, 's1', Date.now() + 1000);
+  const both = pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: draft.replace('status: draft', 'status: approved').replace('do it', 'do much more') } });
+  assert.equal(both.rule, 'approval');
+  assert.match(both.reason, /only the status/i);
+  assert.equal(pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: draft.replace('status: draft', 'status: approved') } }).decision, 'allow', 'status-only change after approval');
 });
