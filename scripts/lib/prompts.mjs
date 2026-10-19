@@ -1,5 +1,5 @@
-// Correction detector for UserPromptSubmit (ADR-0023). Heuristic by design: hits are logged as `source: auto`
-// and confirmed or deleted at the retro, so a false positive costs one click, not a wrong rule.
+// Reading the user's prompts (UserPromptSubmit): corrections (ADR-0023). Heuristic by design.
+// Hits are logged as `source: auto` and confirmed or deleted at the retro, so a false positive costs one click, not a wrong rule.
 const L = '\\p{L}';
 const word = s => new RegExp(`(?<!${L})${s}(?!${L})`, 'iu');
 

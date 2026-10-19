@@ -1,8 +1,7 @@
 // SessionStart state block (ADR-0008): where we are and what comes next, ≤ 30 lines.
 import { join } from 'node:path';
-import { branchInfo } from './gates.mjs';
+import { branchInfo, parseFrontmatter } from './util.mjs';
 import { findChangeDir, readIf, parseTasks, parseEvidence, parseAcLines } from './artifacts.mjs';
-import { parseFrontmatter } from './frontmatter.mjs';
 
 const MAX_LINES = 30;
 const MAX_LEN = 200;

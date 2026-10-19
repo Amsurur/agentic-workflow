@@ -9,7 +9,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/pre-tool-use.mjs"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "PreToolUse"
             ],
             "timeout": 10
           }
@@ -23,7 +24,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop.mjs"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "Stop"
             ],
             "timeout": 30
           }
@@ -37,7 +39,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/subagent-stop.mjs"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "SubagentStop"
             ],
             "timeout": 30
           }
@@ -52,7 +55,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/session-start.mjs"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "SessionStart"
             ],
             "timeout": 15
           }
@@ -66,7 +70,8 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/user-prompt-submit.mjs"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs",
+              "UserPromptSubmit"
             ],
             "timeout": 5
           }

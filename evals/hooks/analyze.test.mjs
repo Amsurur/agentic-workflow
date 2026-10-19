@@ -8,8 +8,9 @@ import { makeRepo, spec, plan, evidence } from './helpers.mjs';
 
 const C = 'changes/003-online-booking/';
 const cli = (name, dir, nnn) => {
-  const script = fileURLToPath(new URL(`../../scripts/${name}.mjs`, import.meta.url));
-  try { return { code: 0, out: execFileSync('node', [script, nnn, '--dir', dir], { stdio: 'pipe' }).toString() }; }
+  const script = fileURLToPath(new URL('../../scripts/check.mjs', import.meta.url));
+  const kind = name === 'analyze' ? 'analyze' : 'evidence';
+  try { return { code: 0, out: execFileSync(process.execPath, [script, kind, nnn, '--dir', dir], { stdio: 'pipe' }).toString() }; }
   catch (e) { return { code: e.status, out: e.stdout.toString() }; }
 };
 

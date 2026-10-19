@@ -9,7 +9,6 @@
   "scripts": {
     "test": "node --test evals/hooks/*.test.mjs",
     "validate": "claude plugin validate --strict . && claude plugin validate --strict .claude-plugin/plugin.json",
-    "analyze": "node scripts/analyze.mjs",
-    "evidence-check": "node scripts/evidence-check.mjs"
+    "check": "node scripts/check.mjs"
   }
 }

@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// The one hook entry point: `node scripts/hook.mjs <Event>` (wired in hooks/hooks.json).
+// Reads Claude Code's JSON from stdin, asks lib/ for a decision, prints the answer.
+// Fails open (ADR-0014): any crash is logged (only in workflow projects) and the action proceeds.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadConfig, CONFIG_FILE } from './lib/config.mjs';
+import { logEvent, toRel } from './lib/util.mjs';
+import { decidePreToolUse, decideStop } from './lib/gates.mjs';
+import { sessionState } from './lib/state.mjs';
+import { detectCorrection } from './lib/prompts.mjs';
+
+const HANDLERS = {
+  // Before Write / Edit / MultiEdit / NotebookEdit: protected paths, frozen artifacts, source gate.
+  PreToolUse(input, ctx) {
+    const d = decidePreToolUse(input, ctx);
+    if (d.decision !== 'deny') return null;
+    const file = input.tool_input?.file_path || input.tool_input?.notebook_path;
+    return {
+      stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: d.reason } }),
+      log: { rule: d.rule, decision: 'deny', change: d.change, detail: `${input.tool_name} ${toRel(ctx.projectDir, file) ?? '(outside project)'}` },
+    };
+  },
+  // The agent wants to end its turn: no silent ending with open tasks; an S fix that grew into M.
+  Stop: (input, ctx) => stopAnswer({ ...input, hook_event_name: 'Stop' }, ctx),
+  SubagentStop: (input, ctx) => stopAnswer({ ...input, hook_event_name: 'SubagentStop' }, ctx),
+  // startup | resume | clear | compact: re-inject where we are.
+  SessionStart: (input, ctx) => ({ stdout: sessionState(input, ctx) + '\n' }),
+  // The user sent a message: log likely corrections. Never changes or blocks the prompt.
+  UserPromptSubmit(input) {
+    const hit = detectCorrection(input.prompt);
+    return hit ? { log: { source: 'auto', rule: 'correction', pattern: hit.pattern, detail: hit.excerpt } } : null;
+  },
+};
+
+function stopAnswer(input, ctx) {
+  const d = decideStop(input, ctx);
+  if (d.decision !== 'block') return null;
+  return { stdout: JSON.stringify({ decision: 'block', reason: d.reason }), log: { rule: d.rule, decision: 'block', change: d.change, detail: d.detail } };
+}
+
+const readStdin = () => new Promise(res => {
+  let data = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', c => (data += c));
+  process.stdin.on('end', () => res(data));
+  process.stdin.on('error', () => res(data));
+});
+
+const event = process.argv[2];
+let projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+try {
+  const handler = HANDLERS[event];
+  if (!handler) throw new Error(`unknown hook event: ${event}`);
+  const input = JSON.parse((await readStdin()) || '{}');
+  projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd || projectDir;
+  const { config, errors } = loadConfig(projectDir);
+  if (config || errors.length) { // a project without workflow.config.json: the plugin stays silent
+    const result = (config || event === 'SessionStart') ? handler(input, { projectDir, config, errors }) : null;
+    if (result?.log) logEvent(projectDir, { event, ...result.log });
+    if (result?.stdout) process.stdout.write(result.stdout);
+  }
+} catch (e) {
+  if (existsSync(join(projectDir, CONFIG_FILE))) {
+    logEvent(projectDir, { event: 'hook-error', hook: event, decision: 'allow', detail: String(e?.stack || e).slice(0, 500) });
+  }
+}
+process.exitCode = 0;

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, validateConfig } from '../../scripts/lib/config.mjs';
-import { parseBranch } from '../../scripts/lib/branch.mjs';
-import { parseFrontmatter } from '../../scripts/lib/frontmatter.mjs';
+import { parseBranch } from '../../scripts/lib/util.mjs';
+import { parseFrontmatter } from '../../scripts/lib/util.mjs';
 import { parseAcLines, parseTasks, parseMatrix, parseEvidence, findChangeDir } from '../../scripts/lib/artifacts.mjs';
-import { toRel, matchesAny } from '../../scripts/lib/paths.mjs';
-import { logEvent } from '../../scripts/lib/log.mjs';
+import { toRel, matchesAny } from '../../scripts/lib/util.mjs';
+import { logEvent } from '../../scripts/lib/util.mjs';
 import { makeRepo, BASE_CONFIG, spec, plan, evidence } from './helpers.mjs';
 
 test('config: loads and validates; missing file returns null', () => {

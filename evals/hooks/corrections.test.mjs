@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectCorrection } from '../../scripts/lib/corrections.mjs';
+import { detectCorrection } from '../../scripts/lib/prompts.mjs';
 import { makeRepo } from './helpers.mjs';
 
 test('[001-AC16] correction phrases are detected', () => {
@@ -30,8 +30,8 @@ test('[001-AC16] pasted content is ignored and the excerpt is short', () => {
 
 test('[001-AC16] correction phrases logged with source auto, prompt unchanged', () => {
   const dir = makeRepo({ branch: 'main' });
-  const script = fileURLToPath(new URL('../../scripts/hooks/user-prompt-submit.mjs', import.meta.url));
-  const r = spawnSync('node', [script], { input: JSON.stringify({ cwd: dir, hook_event_name: 'UserPromptSubmit', prompt: 'нет, не так — верни как было' }),
+  const script = fileURLToPath(new URL('../../scripts/hook.mjs', import.meta.url));
+  const r = spawnSync(process.execPath, [script, 'UserPromptSubmit'], { input: JSON.stringify({ cwd: dir, hook_event_name: 'UserPromptSubmit', prompt: 'нет, не так — верни как было' }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.equal(r.stdout.trim(), '', 'nothing is added to or changed in the prompt');

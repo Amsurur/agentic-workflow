@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeRepo, plan } from './helpers.mjs';
 
+const EVENT = { 'pre-tool-use': 'PreToolUse', stop: 'Stop', 'subagent-stop': 'SubagentStop', 'session-start': 'SessionStart', 'user-prompt-submit': 'UserPromptSubmit' };
 const hook = (name, dir, input, raw) => {
-  const script = fileURLToPath(new URL(`../../scripts/hooks/${name}.mjs`, import.meta.url));
-  const r = spawnSync('node', [script], { input: raw ?? JSON.stringify({ cwd: dir, ...input }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
+  const script = fileURLToPath(new URL('../../scripts/hook.mjs', import.meta.url));
+  const r = spawnSync(process.execPath, [script, EVENT[name]], { input: raw ?? JSON.stringify({ cwd: dir, ...input }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
 const log = dir => existsSync(join(dir, '.workflow/log.jsonl'))

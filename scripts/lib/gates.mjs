@@ -1,17 +1,10 @@
 // Gate decisions (ADR-0014). Pure logic over the project's files and git state; hook entry points only do I/O.
 import { join } from 'node:path';
-import { parseBranch } from './branch.mjs';
-import { currentBranch, changedFiles } from './git.mjs';
-import { toRel, matchesAny } from './paths.mjs';
-import { parseFrontmatter, FROZEN } from './frontmatter.mjs';
+import { branchInfo, changedFiles, toRel, matchesAny, parseFrontmatter, FROZEN } from './util.mjs';
 import { findChangeDir, readIf, parseTasks } from './artifacts.mjs';
 
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const ALLOW = { decision: 'allow' };
-
-export function branchInfo(projectDir, config) {
-  return parseBranch(currentBranch(projectDir), config);
-}
 
 // Status of changes/NNN-.../<file>.md; dir/status are null when the folder or file is missing.
 export function changeStatus(projectDir, nnn, file) {
