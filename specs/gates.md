@@ -14,7 +14,7 @@ Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`,
 2. **Frozen artifacts** — `tz/TZ.md`, `changes/*/spec.md`, `changes/*/plan.md` whose status is `approved | in-progress | review | done`:
    - allowed: task ticks (`- [ ]` ↔ `- [x]` on `Tn` lines), anything inside the **last** existing `## Log` section, a status change between frozen statuses;
    - denied: any other body change, adding or removing a `## Log` heading, a status change back to `draft` (or none), and any edit whose result can't be computed (text not found verbatim). An approved TZ points to a change request (`tz/changes/CR-NNN.md`).
-3. **Approval (001-AC18)** — setting `tz/TZ.md`, `spec.md` or `plan.md` to approved (from draft, or a new file written already approved) is allowed only when the user, in this session and after the document last changed, sent an explicit approval: «утверждаю», «утверждено», «утвердил(а)», "approve(d)", "LGTM" or "go" — not negated («не утверждаю», "not approved"), not inside pasted content. The UserPromptSubmit hook records it in `.workflow/local/approvals.json` (session id + time; keep `.workflow/local/` out of git). Accepted risk: a plain "go" meant for something else still counts.
+3. **Approval (001-AC18)** — a new file can't be written already approved (write it as draft first); an approving edit may change only the status line; and setting `tz/TZ.md`, `spec.md` or `plan.md` from draft to approved is allowed only when the user, in this session and after the document last changed, sent an explicit approval: «утверждаю», «утверждено», «утвердил(а)», "approve(d)", "LGTM" or "go" — not negated («не утверждаю», "not approved"), not inside pasted content. The UserPromptSubmit hook records it in `.workflow/local/approvals.json` (session id + time; keep `.workflow/local/` out of git). Accepted risks: a plain "go" meant for something else still counts; one approval in a session covers every document that hasn't changed since (e.g. «утверждаю spec и план»).
 4. **Source gate** — files under `paths.source`:
    - `fix/…` → allowed;
    - `work/…-NNN-…` → allowed only when `changes/NNN-*/plan.md` is frozen (approved or later); otherwise denied with the next step (`/spec NNN` or finish `/plan NNN`);
@@ -36,7 +36,7 @@ Records explicit approvals (see PreToolUse rule 3) and logs `rule: approval`. Lo
 
 ## CLIs
 - `node scripts/check.mjs analyze NNN [--dir <project>] [--json]` — AC without `R:`, AC with no task, AC missing from the coverage matrix, task without AC, unknown AC / task references, duplicate ids. Exit 1 on any problem.
-- `node scripts/check.mjs evidence NNN [--dir <project>] [--json]` — missing `evidence.md`, AC without a row, AC not ✅, and AC whose matrix proof mentions a test while no file matching `paths.tests` contains `[NNN-ACn]`. Exit 1 on any problem.
+- `node scripts/check.mjs evidence NNN [--dir <project>] [--json]` — missing `evidence.md`, AC without a row, AC not ✅, and AC whose matrix proof names a test (test, unit, integration, e2e, vitest, jest, playwright, cypress, pytest, xunit, mocha, «тест») while no file matching `paths.tests` contains `[NNN-ACn]`. Exit 1 on any problem.
 
 ## Log privacy
 `.workflow/log.jsonl` is committed (ADR-0016): paths are project-relative, stack traces have the project and home paths replaced, and likely secrets in prompt excerpts become `[redacted]`.

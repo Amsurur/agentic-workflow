@@ -59,11 +59,18 @@ function userApproved(projectDir, abs, sessionId) {
   return a.ts > changed;
 }
 
-function approvalGate(rel, abs, input, projectDir) {
+function approvalGate(rel, abs, input, projectDir, current, next) {
+  const ask = `Show \`${rel}\` to the user and ask them to reply «утверждаю» / "approve" (or "go"); after that reply you may set its status.`;
+  if (current === null) {
+    return { decision: 'deny', rule: 'approval', reason: `A new document can't be born approved — the user hasn't seen it. Write \`${rel}\` as \`status: draft\` first. ${ask}` };
+  }
+  if (frozenPart(current) !== frozenPart(next) || logHeadings(current) !== logHeadings(next)) {
+    return { decision: 'deny', rule: 'approval', reason: `Approving \`${rel}\` may change only the status line — this edit also changes the content. Save the content change as draft, then ask the user to approve that version.` };
+  }
   if (userApproved(projectDir, abs, input.session_id)) return ALLOW;
-  return { decision: 'deny', rule: 'approval',
-    reason: `Only the user approves \`${rel}\`. Show it to the user and ask them to reply «утверждаю» / "approve" (or "go"); after that reply you may set its status. If you change the document again, it needs a fresh approval.` };
+  return { decision: 'deny', rule: 'approval', reason: `Only the user approves \`${rel}\`. ${ask} If you change the document again, it needs a fresh approval.` };
 }
+
 const TASK_TICK = /^(\s*-\s+\[)[xX ](\]\s+T\d+\s+[—–-])/;
 
 const logHeadings = text => parseFrontmatter(text).body.split(/\r?\n/).filter(l => LOG_HEADING.test(l.trim())).length;
@@ -101,7 +108,7 @@ function frozenGate(rel, abs, input, projectDir) {
   if (!FROZEN.includes(status)) {
     // Draft (or new file) → approved is the human gate: allowed only after the user's explicit approval.
     const next = current === null ? (input.tool_name === 'Write' ? input.tool_input?.content ?? null : null) : nextContent(current, input);
-    if (next !== null && FROZEN.includes(parseFrontmatter(next).data.status)) return approvalGate(rel, abs, input, projectDir);
+    if (next !== null && FROZEN.includes(parseFrontmatter(next).data.status)) return approvalGate(rel, abs, input, projectDir, current, next);
     return ALLOW;
   }
   const next = nextContent(current, input);

@@ -73,6 +73,9 @@ export function findTestIds(projectDir, config) {
   return ids;
 }
 
+// A proof that names a test of any kind (English, Russian, or by tool) must be backed by an ID-named test.
+const TEST_PROOF = /(?<!\p{L})(tests?|unit|integration|e2e|vitest|jest|playwright|cypress|pytest|xunit|mocha)(?!\p{L})|тест/iu;
+
 /** @returns {string[]} problems; empty means every AC is proven. */
 export function evidenceCheck(projectDir, nnn, config) {
   const { dir, specT, planT, problems } = load(projectDir, nnn);
@@ -88,7 +91,7 @@ export function evidenceCheck(projectDir, nnn, config) {
     if (evT !== null && !row) problems.push(`${a.id}: no evidence row`);
     else if (row && row.status !== 'ok') problems.push(`${a.id}: not proven (${row.status === 'warn' ? '⚠️' : row.status === 'bad' ? '❌' : 'no status'}${row.evidence ? ` — ${row.evidence}` : ''})`);
     const proof = matrix.find(m => m.ac === a.id)?.proof || '';
-    if (/\btests?\b/i.test(proof) && !testIds.has(a.id)) {
+    if (TEST_PROOF.test(proof) && !testIds.has(a.id)) {
       problems.push(`${a.id}: no test named [${a.id}] found in paths.tests`);
     }
   }
