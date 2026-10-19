@@ -12,7 +12,9 @@ export const BASE_CONFIG = {
   branches: { base: 'main', protected: ['dev', 'main'] },
 };
 
-const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' }).toString().trim();
+// Isolate fixtures from the developer's git setup (signing, hooks, inherited GIT_DIR …).
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+export const git = (dir, ...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: dir, stdio: 'pipe', env: cleanEnv }).toString().trim();
 
 export function writeFiles(dir, files) {
   for (const [rel, content] of Object.entries(files)) {
@@ -23,8 +25,13 @@ export function writeFiles(dir, files) {
 }
 
 /** Create a repo on `main` with `base` files committed, then switch to `branch` and write `files` (uncommitted). */
-export function makeRepo({ branch = 'main', base = {}, files = {}, config = BASE_CONFIG, commitFiles = false } = {}) {
+export function makeRepo({ branch = 'main', base = {}, files = {}, config = BASE_CONFIG, commitFiles = false, gitInit = true, unborn = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'aw-fixture-'));
+  if (!gitInit || unborn) {
+    if (unborn) git(dir, 'init', '-q', '-b', branch);
+    writeFiles(dir, { ...(config ? { 'workflow.config.json': JSON.stringify(config, null, 2) } : {}), ...base, ...files });
+    return dir;
+  }
   git(dir, 'init', '-q', '-b', 'main');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'test');
