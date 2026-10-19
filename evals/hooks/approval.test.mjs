@@ -63,8 +63,5 @@ test('[001-AC18] the user prompt records approvals; negations and pasted text do
 
 test('[001-AC18] approval phrases', () => {
   for (const p of ['утверждаю', 'go', 'go, да', 'Approve', 'approved, ship it', 'LGTM', 'утверждено']) assert.ok(detectApproval(p), p);
-  for (const p of ['не утверждаю', 'not approved yet', 'gotcha', 'google it', 'why did it go wrong?' /* accepted risk is plain "go" only */]) {
-    if (p === 'why did it go wrong?') continue;
-    assert.equal(detectApproval(p), false, p);
-  }
+  for (const p of ['не утверждаю', 'not approved yet', 'gotcha', 'google it']) assert.equal(detectApproval(p), false, p);
 });

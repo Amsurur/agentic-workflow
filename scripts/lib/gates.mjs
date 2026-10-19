@@ -1,5 +1,6 @@
 // Gate decisions (ADR-0014). Pure logic over the project's files and git state; hook entry points only do I/O.
 import { join } from 'node:path';
+import { statSync } from 'node:fs';
 import { branchInfo, changedFiles, toRel, matchesAny, parseFrontmatter, FROZEN } from './util.mjs';
 import { findChangeDir, readIf, parseTasks } from './artifacts.mjs';
 
@@ -46,6 +47,23 @@ function sourceGate(rel, projectDir, config) {
 const FROZEN_TARGET = /^(tz\/tz\.md|changes\/(archive\/)?[^/]+\/(spec|plan)\.md)$/i;
 const ALWAYS_PROTECTED = ['workflow.config.json', '.workflow/'];
 const LOG_HEADING = /^##\s+Log\s*$/i;
+export const APPROVALS_FILE = '.workflow/local/approvals.json';
+
+/** True when the user approved in this session after the document last changed (001-AC18). */
+function userApproved(projectDir, abs, sessionId) {
+  let a;
+  try { a = JSON.parse(readIf(join(projectDir, APPROVALS_FILE)) || 'null'); } catch { return false; }
+  if (!a || !sessionId || a.session_id !== sessionId) return false;
+  let changed = 0;
+  try { changed = statSync(abs).mtimeMs; } catch { /* new file */ }
+  return a.ts > changed;
+}
+
+function approvalGate(rel, abs, input, projectDir) {
+  if (userApproved(projectDir, abs, input.session_id)) return ALLOW;
+  return { decision: 'deny', rule: 'approval',
+    reason: `Only the user approves \`${rel}\`. Show it to the user and ask them to reply «утверждаю» / "approve" (or "go"); after that reply you may set its status. If you change the document again, it needs a fresh approval.` };
+}
 const TASK_TICK = /^(\s*-\s+\[)[xX ](\]\s+T\d+\s+[—–-])/;
 
 const logHeadings = text => parseFrontmatter(text).body.split(/\r?\n/).filter(l => LOG_HEADING.test(l.trim())).length;
@@ -77,11 +95,15 @@ function nextContent(current, input) {
   return null;
 }
 
-function frozenGate(rel, abs, input) {
+function frozenGate(rel, abs, input, projectDir) {
   const current = readIf(abs);
-  if (current === null) return ALLOW;
-  const status = parseFrontmatter(current).data.status;
-  if (!FROZEN.includes(status)) return ALLOW;
+  const status = current === null ? null : parseFrontmatter(current).data.status;
+  if (!FROZEN.includes(status)) {
+    // Draft (or new file) → approved is the human gate: allowed only after the user's explicit approval.
+    const next = current === null ? (input.tool_name === 'Write' ? input.tool_input?.content ?? null : null) : nextContent(current, input);
+    if (next !== null && FROZEN.includes(parseFrontmatter(next).data.status)) return approvalGate(rel, abs, input, projectDir);
+    return ALLOW;
+  }
   const next = nextContent(current, input);
   if (next === null) {
     return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}" and this edit can't be checked (the text to replace isn't in the file verbatim). Re-read the file and edit with its exact text — only task ticks and the \`## Log\` section may change.` };
@@ -115,7 +137,7 @@ export function decidePreToolUse(input, { projectDir, config }) {
     return { decision: 'deny', rule: 'protected-path', change, reason: `\`${rel}\` is a protected path in workflow.config.json (paths.protected / paths.generated) and must not be written by the agent.` };
   }
   if (FROZEN_TARGET.test(rel)) {
-    const d = frozenGate(rel, join(projectDir, rel), input);
+    const d = frozenGate(rel, join(projectDir, rel), input, projectDir);
     return d.decision === 'deny' ? { ...d, change } : d;
   }
   if (matchesAny(rel, config.paths.source)) return sourceGate(rel, projectDir, config);

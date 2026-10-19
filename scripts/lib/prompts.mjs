@@ -1,4 +1,5 @@
-// Reading the user's prompts (UserPromptSubmit): corrections (ADR-0023). Heuristic by design.
+// Reading the user's prompts (UserPromptSubmit): corrections (ADR-0023) and approvals (ADR-0001, 001-AC18).
+// Corrections are heuristic by design.
 // Hits are logged as `source: auto` and confirmed or deleted at the retro, so a false positive costs one click, not a wrong rule.
 const L = '\\p{L}';
 const word = s => new RegExp(`(?<!${L})${s}(?!${L})`, 'iu');
@@ -28,4 +29,14 @@ export function detectCorrection(prompt) {
     }
   }
   return null;
+}
+
+// An explicit approval from the user. Plain "go" counts: it is how this user approves (accepted risk, see specs/gates.md).
+const APPROVE_WORDS = '(утверждаю|утверждено|утвердил|утвердила|approve|approved|lgtm|go)';
+const APPROVAL = new RegExp(`(?<!${L})${APPROVE_WORDS}(?!${L})`, 'iu');
+const NEGATED = new RegExp(`(?<!${L})(не|not|don't|do not)\\s+${APPROVE_WORDS}(?!${L})`, 'iu');
+
+export function detectApproval(prompt) {
+  const text = String(prompt || '').replace(PASTED, ' ');
+  return APPROVAL.test(text) && !NEGATED.test(text);
 }

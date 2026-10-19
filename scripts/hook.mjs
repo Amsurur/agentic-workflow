@@ -2,13 +2,14 @@
 // The one hook entry point: `node scripts/hook.mjs <Event>` (wired in hooks/hooks.json).
 // Reads Claude Code's JSON from stdin, asks lib/ for a decision, prints the answer.
 // Fails open (ADR-0014): any crash is logged (only in workflow projects) and the action proceeds.
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, CONFIG_FILE } from './lib/config.mjs';
 import { logEvent, toRel } from './lib/util.mjs';
 import { decidePreToolUse, decideStop } from './lib/gates.mjs';
 import { sessionState } from './lib/state.mjs';
-import { detectCorrection } from './lib/prompts.mjs';
+import { detectCorrection, detectApproval } from './lib/prompts.mjs';
+import { APPROVALS_FILE } from './lib/gates.mjs';
 
 const HANDLERS = {
   // Before Write / Edit / MultiEdit / NotebookEdit: protected paths, frozen artifacts, source gate.
@@ -27,7 +28,14 @@ const HANDLERS = {
   // startup | resume | clear | compact: re-inject where we are.
   SessionStart: (input, ctx) => ({ stdout: sessionState(input, ctx) + '\n' }),
   // The user sent a message: log likely corrections. Never changes or blocks the prompt.
-  UserPromptSubmit(input) {
+  // An explicit approval is remembered (session + time) so the agent may set a document to approved (001-AC18).
+  UserPromptSubmit(input, ctx) {
+    if (detectApproval(input.prompt)) {
+      const file = join(ctx.projectDir, APPROVALS_FILE);
+      mkdirSync(join(file, '..'), { recursive: true });
+      writeFileSync(file, JSON.stringify({ session_id: input.session_id ?? null, ts: Date.now() }));
+      logEvent(ctx.projectDir, { event: 'UserPromptSubmit', source: 'user', rule: 'approval', decision: 'recorded' });
+    }
     const hit = detectCorrection(input.prompt);
     return hit ? { log: { source: 'auto', rule: 'correction', pattern: hit.pattern, detail: hit.excerpt } } : null;
   },
