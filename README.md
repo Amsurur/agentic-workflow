@@ -17,7 +17,7 @@ Pilot: PropTech OS (frontend).
 |---|---|---|
 | Core | skills, agents, hooks, commands — stack-agnostic | this repo, installed as a plugin |
 | Stack profile | verification commands and method, structure standards | this repo, `profiles/` (later) |
-| Project | `CLAUDE.md`, `workflow.config.yaml`, `tz/`, `specs/`, `changes/`, `docs/adr/` | the project repo, created by `/init-project` |
+| Project | `CLAUDE.md`, `workflow.config.json`, `tz/`, `specs/`, `changes/`, `docs/adr/` | the project repo, created by `/init-project` |
 
 ## Principles
 - Every human decision happens before code (gates 1–3); after that the agent is autonomous (ADR-0001).
@@ -39,5 +39,5 @@ How the gates behave: [`specs/gates.md`](specs/gates.md).
 ## Develop
 - `npm test` — hook and script tests (`node:test`, no model calls); CI runs them on Node 20 and 24.
 - `npm run validate` — `claude plugin validate --strict` for the marketplace and the plugin.
-- `node scripts/analyze.mjs NNN` · `node scripts/evidence-check.mjs NNN` — gate 3 / gate 4 structure checks.
+- `node scripts/check.mjs analyze NNN` · `node scripts/check.mjs evidence NNN` (`--json` for skills) — gate 3 / gate 4 structure checks.
 - `scripts/adr-index.sh` — regenerates `docs/adr/README.md`.

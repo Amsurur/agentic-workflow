@@ -62,7 +62,10 @@ try {
   }
 } catch (e) {
   if (existsSync(join(projectDir, CONFIG_FILE))) {
-    logEvent(projectDir, { event: 'hook-error', hook: event, decision: 'allow', detail: String(e?.stack || e).slice(0, 500) });
+    const home = process.env.HOME;
+    let detail = String(e?.stack || e).split(projectDir).join('<project>');
+    if (home) detail = detail.split(home).join('~');
+    logEvent(projectDir, { event: 'hook-error', hook: event, decision: 'allow', detail: detail.slice(0, 500) });
   }
 }
 process.exitCode = 0;

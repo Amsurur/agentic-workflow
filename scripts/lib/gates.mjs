@@ -18,7 +18,13 @@ const START_HINT = 'Start a feature with `/spec NNN` (branch work/<date>-NNN-<sl
 
 function sourceGate(rel, projectDir, config) {
   const b = branchInfo(projectDir, config);
-  if (b.kind === 'fix' || b.kind === 'detached') return ALLOW;
+  if (b.kind === 'fix') return ALLOW;
+  if (b.kind === 'nogit') {
+    return { decision: 'deny', rule: 'source-gate', reason: `This project is not a git repository. The workflow needs branches: run \`git init\`, then ${START_HINT}` };
+  }
+  if (b.kind === 'detached') {
+    return { decision: 'deny', rule: 'source-gate', reason: `HEAD is detached — no branch, so no feature. ${START_HINT}` };
+  }
   if (b.kind === 'protected') {
     return { decision: 'deny', rule: 'source-gate', reason: `Writing source on \`${b.name}\` is not allowed. ${START_HINT}` };
   }
@@ -37,20 +43,21 @@ function sourceGate(rel, projectDir, config) {
   return ALLOW;
 }
 
-const FROZEN_TARGET = /^(tz\/TZ\.md|changes\/(archive\/)?[^/]+\/(spec|plan)\.md)$/;
+const FROZEN_TARGET = /^(tz\/tz\.md|changes\/(archive\/)?[^/]+\/(spec|plan)\.md)$/i;
+const ALWAYS_PROTECTED = ['workflow.config.json', '.workflow/'];
+const LOG_HEADING = /^##\s+Log\s*$/i;
 const TASK_TICK = /^(\s*-\s+\[)[xX ](\]\s+T\d+\s+[—–-])/;
 
-/** The text that must not change once approved: body without the Log section, task ticks ignored. */
+const logHeadings = text => parseFrontmatter(text).body.split(/\r?\n/).filter(l => LOG_HEADING.test(l.trim())).length;
+
+/** The text that must not change once approved: body without the *last* `## Log` section, task ticks ignored. */
 function frozenPart(text) {
-  const { body } = parseFrontmatter(text);
-  const out = [];
-  let inLog = false;
-  for (const line of body.split(/\r?\n/)) {
-    if (/^##\s+/.test(line)) inLog = /^##\s+Log\s*$/i.test(line.trim());
-    if (inLog) continue;
-    out.push(line.replace(TASK_TICK, '$1 $2'));
-  }
-  return out.join('\n').trim();
+  const lines = parseFrontmatter(text).body.split(/\r?\n/);
+  let start = -1;
+  lines.forEach((l, i) => { if (LOG_HEADING.test(l.trim())) start = i; });
+  let end = lines.length;
+  if (start >= 0) { const n = lines.findIndex((l, i) => i > start && /^##\s+/.test(l)); if (n > 0) end = n; }
+  return lines.filter((_, i) => start < 0 || i < start || i >= end).map(l => l.replace(TASK_TICK, '$1 $2')).join('\n').trim();
 }
 
 /** Content of the file after the tool runs, or null when it can't be computed (the tool will fail on its own). */
@@ -76,16 +83,18 @@ function frozenGate(rel, abs, input) {
   const status = parseFrontmatter(current).data.status;
   if (!FROZEN.includes(status)) return ALLOW;
   const next = nextContent(current, input);
-  if (next === null) return ALLOW;
-  const isTz = rel === 'tz/TZ.md';
+  if (next === null) {
+    return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}" and this edit can't be checked (the text to replace isn't in the file verbatim). Re-read the file and edit with its exact text — only task ticks and the \`## Log\` section may change.` };
+  }
+  const isTz = rel.toLowerCase() === 'tz/tz.md';
   const how = isTz
     ? 'An approved TZ changes only through a change request: write `tz/changes/CR-NNN.md` and bump the TZ version.'
-    : 'Once approved, only task ticks (`- [ ]` → `- [x]`), the `## Log` section and a forward status change are editable. To change scope, stop and ask the user — a changed spec or plan needs a new approval.';
+    : 'Once approved, only task ticks (`- [ ]` → `- [x]`), the existing `## Log` section and a change between approved / in-progress / review / done are editable. To change scope, stop and ask the user — a changed spec or plan needs a new approval.';
   const nextStatus = parseFrontmatter(next).data.status;
   if (!FROZEN.includes(nextStatus)) {
     return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}"; setting it back to "${nextStatus ?? 'no status'}" would unfreeze it. ${how}` };
   }
-  if (frozenPart(current) !== frozenPart(next)) {
+  if (frozenPart(current) !== frozenPart(next) || logHeadings(current) !== logHeadings(next)) {
     return { decision: 'deny', rule: 'frozen-artifact', reason: `\`${rel}\` is "${status}" and its body is frozen. ${how}` };
   }
   return ALLOW;
@@ -98,10 +107,17 @@ export function decidePreToolUse(input, { projectDir, config }) {
   const abs = ti.file_path || ti.notebook_path;
   const rel = toRel(projectDir, abs);
   if (!rel) return ALLOW;
-  if (matchesAny(rel, config.paths.protected) || matchesAny(rel, config.paths.generated)) {
-    return { decision: 'deny', rule: 'protected-path', reason: `\`${rel}\` is a protected path in workflow.config.json (paths.protected / paths.generated) and must not be written by the agent.` };
+  const change = branchInfo(projectDir, config).change;
+  if (matchesAny(rel, ALWAYS_PROTECTED)) {
+    return { decision: 'deny', rule: 'protected-path', change, reason: `\`${rel}\` belongs to the workflow itself (its config or its state) and only the user changes it. Ask the user if it needs to change.` };
   }
-  if (FROZEN_TARGET.test(rel)) return frozenGate(rel, join(projectDir, rel), input);
+  if (matchesAny(rel, config.paths.protected) || matchesAny(rel, config.paths.generated)) {
+    return { decision: 'deny', rule: 'protected-path', change, reason: `\`${rel}\` is a protected path in workflow.config.json (paths.protected / paths.generated) and must not be written by the agent.` };
+  }
+  if (FROZEN_TARGET.test(rel)) {
+    const d = frozenGate(rel, join(projectDir, rel), input);
+    return d.decision === 'deny' ? { ...d, change } : d;
+  }
   if (matchesAny(rel, config.paths.source)) return sourceGate(rel, projectDir, config);
   return ALLOW;
 }
@@ -118,6 +134,9 @@ export function listedAsNotDone(message, ids) {
 
 const sourceChanges = (projectDir, config) =>
   changedFiles(projectDir, config.branches.base).filter(f => matchesAny(f, config.paths.source));
+// Work outside the planning folders (code, tests in e2e/, docs …) means implementation has started.
+const workChanges = (projectDir, config) =>
+  changedFiles(projectDir, config.branches.base).filter(f => !matchesAny(f, ['changes/', '.workflow/']));
 
 /** Stop and SubagentStop (ADR-0009, ADR-0014, ADR-0026). @returns {{decision:'allow'|'block', rule?, reason?, change?}} */
 export function decideStop(input, { projectDir, config }) {
@@ -128,7 +147,7 @@ export function decideStop(input, { projectDir, config }) {
   if (b.kind === 'fix') {
     const files = sourceChanges(projectDir, config);
     if (files.length > 2) {
-      return { decision: 'block', rule: 'fix-too-big',
+      return { decision: 'block', rule: 'fix-too-big', detail: `${files.length} source files`,
         reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/spec NNN\`.` };
     }
     return ALLOW;
@@ -140,10 +159,10 @@ export function decideStop(input, { projectDir, config }) {
   const tasks = parseTasks(readIf(join(dir, 'plan.md')));
   const open = tasks.filter(t => !t.done);
   if (!open.length) return ALLOW;
-  const started = tasks.some(t => t.done) || sourceChanges(projectDir, config).length > 0;
+  const started = tasks.some(t => t.done) || workChanges(projectDir, config).length > 0;
   if (!started) return ALLOW;
   if (listedAsNotDone(input.last_assistant_message, open.map(t => t.id))) return ALLOW;
   const list = open.map(t => `${t.id} — ${t.text}`).join('; ');
-  return { decision: 'block', rule: 'open-tasks', change: b.change,
+  return { decision: 'block', rule: 'open-tasks', change: b.change, detail: `open: ${open.map(t => t.id).join(', ')}`,
     reason: `${who} cannot stop silently: feature ${b.change} has open tasks: ${list}. Either finish them (tick each in plan.md after its commit), or end with the per-AC report and list every open task under a "Not done" heading with the reason (ADR-0009).` };
 }

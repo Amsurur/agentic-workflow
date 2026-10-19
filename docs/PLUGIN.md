@@ -10,7 +10,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   └── marketplace.json               # lets projects add this repo as a marketplace
 │
 ├── skills/                            # user-invoked procedures (judgement)
-│   ├── init-project/                  # step 0: layout, CLAUDE.md, workflow.config.yaml, .mcp.json, settings, GitHub auto-delete
+│   ├── init-project/                  # step 0: layout, CLAUDE.md, workflow.config.json, .mcp.json, settings, GitHub auto-delete
 │   ├── discover/                      # step 1: one-question-at-a-time interview + checklist.md
 │   ├── write-tz/                      # step 2: TZ.md + features.md from discovery (templates per ui_language)
 │   ├── spec/                          # step 3: changes/NNN/spec.md + clarify, creates the work/ branch
@@ -34,20 +34,20 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 ├── hooks/
 │   └── hooks.json                     # ADR-0014; commands point at ${CLAUDE_PLUGIN_ROOT}/scripts/*
 │
-├── scripts/                           # deterministic checks shared by skills and hooks
-│   ├── config.sh                      # read workflow.config.yaml
-│   ├── active-change.sh               # branch → NNN (ADR-0013)
-│   ├── gate-source-write.sh           # PreToolUse: source gate
-│   ├── gate-approved-artifacts.sh     # PreToolUse: approved TZ/spec/plan are frozen
-│   ├── stop-guard.sh                  # Stop: open tasks / unproven ACs / S grew to M
-│   ├── session-state.sh               # SessionStart: ≤30-line state block + first-run hint
-│   ├── analyze.sh                     # gate 3: AC ↔ task ↔ matrix ↔ R-ID consistency
-│   ├── evidence-check.sh              # gate 4: every AC proven
+├── scripts/                           # deterministic checks shared by skills and hooks (Node ≥ 20, no deps) — BUILT (001)
+│   ├── hook.mjs                       # the one hook entry point: `hook.mjs <Event>` (wired in hooks/hooks.json)
+│   ├── check.mjs                      # `check.mjs analyze|evidence NNN [--json]` — gate 3 / gate 4
 │   ├── adr-index.sh                   # docs/adr/README.md
-│   ├── log-event.sh                   # append to .workflow/log.jsonl (ADR-0016)
-│   └── detect-correction.sh           # UserPromptSubmit: auto-log likely corrections (ADR-0023)
+│   └── lib/
+│       ├── gates.mjs                  # PreToolUse + Stop decisions (protected, frozen, source gate, silent stop, approval)
+│       ├── state.mjs                  # SessionStart "where we are" block
+│       ├── checks.mjs                 # analyze + evidence-check logic
+│       ├── prompts.mjs                # user prompts: corrections (ADR-0023), approvals (ADR-0001)
+│       ├── artifacts.mjs              # parsers for spec / plan / evidence formats
+│       ├── config.mjs                 # workflow.config.json loader + checks (ADR-0038)
+│       └── util.mjs                   # branch → change, frontmatter, paths, git, event log
 │
-├── profiles/                          # stack defaults merged into workflow.config.yaml by /init-project
+├── profiles/                          # stack defaults merged into workflow.config.json by /init-project
 │   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries, TS code-intelligence plugin, test-output filter (ADR-0029)
 │   ├── backend/                       # verify: api, recommended MCP: database (read-only)
 │   ├── mobile/                        # verify: simulator, recommended MCP: simulator + Figma
@@ -55,7 +55,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │
 ├── templates/                         # files /init-project and the skills copy into projects
 │   ├── CLAUDE.md                      # ≤ ~150 lines skeleton (ADR-0006)
-│   ├── workflow.config.yaml
+│   ├── workflow.config.json
 │   ├── TZ.md  spec.md  plan.md  evidence.md  adr.md
 │   └── settings.json                  # enabledPlugins + extraKnownMarketplaces + permissions deny
 │

@@ -11,6 +11,10 @@ export const PATTERNS = [
   ['i-said', word('i\\s+(said|told you)')],
 ];
 
+// Likely secrets never reach the committed log.
+const SECRET = /\b(?:sk-|ghp_|gho_|github_pat_|xox[abprs]-|AKIA)[A-Za-z0-9_-]{6,}|\b[A-Za-z0-9_+/=-]{32,}\b/g;
+export const redact = text => String(text).replace(SECRET, '[redacted]');
+
 const PASTED = /<pasted_content id="[^"]*">[\s\S]*?<\/pasted_content id="[^"]*">/g;
 
 /** @returns {{pattern: string, excerpt: string} | null} */
@@ -20,7 +24,7 @@ export function detectCorrection(prompt) {
     const m = re.exec(text);
     if (m) {
       const start = Math.max(0, m.index - 40);
-      return { pattern: name, excerpt: text.slice(start, start + 200).replace(/\s+/g, ' ').trim() };
+      return { pattern: name, excerpt: redact(text.slice(start, start + 200)).replace(/\s+/g, ' ').trim() };
     }
   }
   return null;

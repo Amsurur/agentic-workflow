@@ -2,6 +2,7 @@
 import { join } from 'node:path';
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { findChangeDir, readIf, parseAcLines, parseTasks, parseMatrix, parseEvidence } from './artifacts.mjs';
+import { matchesAny } from './util.mjs';
 
 function load(projectDir, nnn) {
   const dir = findChangeDir(projectDir, nnn);
@@ -56,10 +57,12 @@ function* walk(root, rel = '') {
 
 /** Test IDs `[NNN-ACn]` found under paths.tests (or paths.source when tests is empty). */
 export function findTestIds(projectDir, config) {
-  const roots = (config.paths.tests?.length ? config.paths.tests : config.paths.source).map(p => p.split('*')[0].replace(/\/$/, ''));
+  const patterns = config.paths.tests?.length ? config.paths.tests : config.paths.source;
+  const roots = patterns.map(p => p.split('*')[0].replace(/\/$/, ''));
   const ids = new Set();
   for (const root of new Set(roots)) {
     for (const rel of walk(projectDir, root)) {
+      if (!matchesAny(rel, patterns)) continue;
       const abs = join(projectDir, rel);
       try {
         if (statSync(abs).size > 1_000_000) continue;
@@ -85,7 +88,7 @@ export function evidenceCheck(projectDir, nnn, config) {
     if (evT !== null && !row) problems.push(`${a.id}: no evidence row`);
     else if (row && row.status !== 'ok') problems.push(`${a.id}: not proven (${row.status === 'warn' ? '⚠️' : row.status === 'bad' ? '❌' : 'no status'}${row.evidence ? ` — ${row.evidence}` : ''})`);
     const proof = matrix.find(m => m.ac === a.id)?.proof || '';
-    if (/\btest\b/i.test(proof) && proof.includes(`[${a.id}]`) && !testIds.has(a.id)) {
+    if (/\btests?\b/i.test(proof) && !testIds.has(a.id)) {
       problems.push(`${a.id}: no test named [${a.id}] found in paths.tests`);
     }
   }

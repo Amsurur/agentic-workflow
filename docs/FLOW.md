@@ -48,7 +48,7 @@ A broken link means the step is not closed. This is checked by a script, not by 
 ```
 project/
 ├── CLAUDE.md                  # short (≤ ~150 lines): identity, hard rules + why, "where to find what" (ADR-0006)
-├── workflow.config.yaml       # commands, verification method, ui_language, stack type (ADR-0007)
+├── workflow.config.json       # commands, verification method, ui_language, stack type (ADR-0007)
 ├── PROGRESS.md                # where we are + entry point for the next session
 ├── tz/
 │   ├── inputs/                # raw client material: notes, chats, transcripts
@@ -78,7 +78,7 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 |---|---|
 | **Command** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
 | **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
-| **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.yaml`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
+| **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.json`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Output** | project skeleton, first commit |
 | **How to check** | `/workflow-check` 🆕 runs every command from the config once and checks all folders exist |
 
@@ -216,9 +216,9 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 | | |
 |---|---|
-| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) — in a **fresh session** after gate 3, in **auto mode**, with `/goal` = "all tasks ticked and `evidence-check.sh 003` passes" ([ADR-0034](adr/0034-fresh-session-and-goal.md), [ADR-0036](adr/0036-auto-mode-for-implementation.md)) |
+| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) — in a **fresh session** after gate 3, in **auto mode**, with `/goal` = "all tasks ticked and `check.mjs evidence 003` passes" ([ADR-0034](adr/0034-fresh-session-and-goal.md), [ADR-0036](adr/0036-auto-mode-for-implementation.md)) |
 | **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
-| **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.yaml` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
+| **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.json` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
 | **Changing a test** | allowed, but declared in the report as `↔ changed test [003-ACn]: why`; an undeclared change to a red-commit test = unfinished work (Stop hook) |
 | **Who writes code** | the main agent (S, small M, anything coupled) or the `implementer` subagent on sonnet when the plan is approved and the work is mechanical; the brief is file references, and the orchestrator re-runs the checks itself ([ADR-0026](adr/0026-orchestration-rules.md)). A task that fails twice or is `BLOCKED` is retried on opus ([ADR-0024](adr/0024-model-routing.md)) |
 
@@ -241,7 +241,7 @@ Automatic protection (hooks):
 | | |
 |---|---|
 | **Command** | `/verify 003` 🆕 |
-| **Agent does** | runs every command from `workflow.config.yaml` (e2e included for critical L scenarios); finds tests by ID `[003-ACn]`; runs mutation testing if the diff touches `quality.mutation.paths` ([ADR-0020](adr/0020-mutation-testing.md)); verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
+| **Agent does** | runs every command from `workflow.config.json` (e2e included for critical L scenarios); finds tests by ID `[003-ACn]`; runs mutation testing if the diff touches `quality.mutation.paths` ([ADR-0020](adr/0020-mutation-testing.md)); verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
 | **Output** | `evidence.md` (per AC: how proven, date, result; plus typecheck, lint, tests, permissions) and the **completion report** |
 
 **Completion report** ([ADR-0009](adr/0009-per-ac-completion-report.md)) — generated from `plan.md` + `evidence.md`, never from memory:

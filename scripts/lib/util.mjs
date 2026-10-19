@@ -1,14 +1,15 @@
 // Small shared helpers: branch → change, frontmatter, paths, git, event log. Zero dependencies.
-import { relative, isAbsolute, resolve, sep, join } from 'node:path';
+import { relative, isAbsolute, resolve, sep, join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, realpathSync } from 'node:fs';
 
 // ── branch (ADR-0013) ────────────────────────────────────────────────────────
-const WORK = /^work\/\d{4}-\d{2}-\d{2}-(\d{3})-[\w.-]+$/;
+const WORK = /^work\/\d{4}-\d{2}-\d{2}-(\d{3})-\S+$/;
 
-/** @returns {{kind:'work'|'fix'|'protected'|'other'|'detached', change?:string, name:string}} */
+/** @returns {{kind:'work'|'fix'|'protected'|'other'|'detached'|'nogit', change?:string, name:string}} */
 export function parseBranch(name, config) {
-  if (!name || name === 'HEAD') return { kind: 'detached', name: name || '' };
+  if (name === null || name === undefined) return { kind: 'nogit', name: '' };
+  if (!name || name === 'HEAD') return { kind: 'detached', name: 'HEAD' };
   const m = WORK.exec(name);
   if (m) return { kind: 'work', change: m[1], name };
   if (name.startsWith('fix/')) return { kind: 'fix', name };
@@ -36,17 +37,37 @@ export function parseFrontmatter(text) {
 // ── paths ───────────────────────────────────────────────────────────────────
 // Path helpers. Patterns: "dir/" = prefix from the project root; "name" (no slash) = that file name at any depth;
 // globs: "*" within a segment, "**" across segments.
+// Real path of the longest existing prefix, plus the not-yet-existing rest (resolves symlinks like lib -> src,
+// and /var vs /private/var on macOS).
+function realish(p) {
+  const rest = [];
+  let cur = p;
+  for (;;) {
+    try { return join(realpathSync.native(cur), ...rest); }
+    catch {
+      const parent = dirname(cur);
+      if (parent === cur) return p;
+      rest.unshift(basename(cur));
+      cur = parent;
+    }
+  }
+}
+
+const inside = rel => rel && !rel.startsWith('..') && !isAbsolute(rel);
+
 export function toRel(projectDir, file) {
   if (!file) return null;
   const abs = isAbsolute(file) ? file : resolve(projectDir, file);
-  const rel = relative(projectDir, abs);
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null;
-  return rel.split(sep).join('/');
+  let rel = relative(realish(projectDir), realish(abs));
+  if (!inside(rel)) rel = relative(projectDir, abs);
+  return inside(rel) ? rel.split(sep).join('/') : null;
 }
 
 const globRe = p => new RegExp('^' + p.split('**').map(s => s.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$');
 
-export function matches(rel, pattern) {
+// Case-insensitive: macOS and Windows file systems are, so `SRC/` *is* `src/` there.
+export function matches(relIn, patternIn) {
+  const rel = relIn.toLowerCase(), pattern = patternIn.toLowerCase();
   if (pattern.endsWith('/')) return rel.startsWith(pattern);
   if (!pattern.includes('/')) {
     const base = rel.split('/').pop();
@@ -65,7 +86,8 @@ const run = (cwd, args) => {
   catch { return null; }
 };
 
-export const currentBranch = cwd => run(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
+/** Branch name; 'HEAD' when detached; the unborn branch name in a repo with no commits; null without git. */
+export const currentBranch = cwd => run(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']) ?? run(cwd, ['symbolic-ref', '--short', 'HEAD']);
 
 /** Files changed on this branch vs base (committed since merge-base) plus uncommitted and untracked ones. */
 export function changedFiles(cwd, base = 'main') {
