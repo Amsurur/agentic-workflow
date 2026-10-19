@@ -7,6 +7,7 @@ client idea → TZ → feature spec → plan → autonomous implementation → e
 Pilot: PropTech OS (frontend).
 
 ## Where to start reading
+0. **[`docs/GUIDE.ru.md`](docs/GUIDE.ru.md) — памятка на русском: словарь, карта папок, скрипты, что смотреть после перерыва.**
 1. [`docs/FLOW.md`](docs/FLOW.md) — the whole flow step by step: input, what the agent does, artifact, gate, how to check.
 2. [`docs/adr/README.md`](docs/adr/README.md) — why it is this way.
 3. [`docs/PLUGIN.md`](docs/PLUGIN.md) — how the plugin is laid out (build target).
