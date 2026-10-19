@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Amsurur/agentic-workflow/main/schemas/workflow.config.schema.json",
+  "version": 1,
+  "project": { "name": "my-project", "type": "web", "ui_language": "ru" },
+  "commands": {
+    "typecheck": "npm run typecheck",
+    "lint": "npm run lint",
+    "test": "npm run test",
+    "test_one": "npx vitest run {file}",
+    "build": "npm run build"
+  },
+  "verify": { "method": "browser", "dev_server": "npm run dev", "url": "http://localhost:5173" },
+  "paths": {
+    "source": ["src/"],
+    "tests": ["src/", "e2e/"],
+    "protected": [".env", ".env.*", "dist/", "node_modules/"],
+    "generated": []
+  },
+  "branches": { "base": "dev", "protected": ["dev", "main"] },
+  "quality": { "e2e": null, "mutation": null },
+  "packages": []
+}

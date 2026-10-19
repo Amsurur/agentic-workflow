@@ -1,0 +1,33 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  hooks:
+    name: hook and script tests (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git config --global user.email ci@example.com && git config --global user.name ci && git config --global init.defaultBranch main
+      - run: npm test
+  validate:
+    name: claude plugin validate --strict
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: install Claude Code (pinned, so a new CLI release can't turn CI red on its own)
+        run: npm install -g @anthropic-ai/claude-code@2.1.280
+      - name: marketplace manifest
+        run: claude plugin validate --strict .
+      - name: plugin manifest + hooks
+        run: claude plugin validate --strict .claude-plugin/plugin.json

@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Amsurur/agentic-workflow/schemas/workflow.config.schema.json",
+  "title": "agentic-workflow project config",
+  "type": "object",
+  "required": [
+    "version",
+    "project",
+    "commands",
+    "paths"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1,
+      "description": "Config format version. Always 1."
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "type",
+        "ui_language"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short project name."
+        },
+        "type": {
+          "enum": [
+            "web",
+            "backend",
+            "mobile",
+            "monorepo"
+          ],
+          "description": "Stack profile: web | backend | mobile | monorepo."
+        },
+        "ui_language": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Language of client-facing artifacts (TZ, spec, ACs, UI strings), e.g. ru (ADR-0011)."
+        }
+      },
+      "description": "What the project is."
+    },
+    "commands": {
+      "type": "object",
+      "properties": {
+        "typecheck": {
+          "type": "string"
+        },
+        "lint": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "test_one": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "e2e": {
+          "type": "string"
+        }
+      },
+      "description": "Shell commands the workflow runs to verify work; {file} in test_one is replaced by a test file path."
+    },
+    "verify": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "enum": [
+            "browser",
+            "api",
+            "simulator",
+            "none"
+          ]
+        },
+        "dev_server": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "description": "How /verify proves ACs: browser walk, API scenarios, simulator, or none."
+    },
+    "paths": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Code the source gate protects: writing here needs an approved plan on a work/ branch, or a fix/ branch."
+        },
+        "tests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Where evidence-check looks for ID-named tests like [003-AC2]. Defaults to paths.source."
+        },
+        "protected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Never written by the agent (secrets, build output). workflow.config.json and .workflow/ are always protected in addition."
+        },
+        "generated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Generated files (API clients …); treated like protected."
+        }
+      },
+      "description": "Path patterns. 'dir/' = prefix from the project root; 'name' = that file name at any depth; '*' within a segment, '**' across segments. Matching is case-insensitive."
+    },
+    "branches": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "protected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "base: branch features are cut from and compared to; protected: branches where source writes are blocked."
+    },
+    "quality": {
+      "type": "object",
+      "description": "Optional quality gates: e2e (ADR-0019), mutation testing (ADR-0020)."
+    },
+    "packages": {
+      "type": "array",
+      "description": "Monorepo only: per-package blocks (ADR-0028)."
+    }
+  },
+  "description": "Project config for the agentic-workflow plugin (ADR-0007, ADR-0038). Hooks act only in projects that have this file."
+}

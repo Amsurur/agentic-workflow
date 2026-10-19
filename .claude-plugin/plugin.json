@@ -1,0 +1,10 @@
+{
+  "name": "agentic-workflow",
+  "displayName": "Agentic Workflow",
+  "version": "0.1.0",
+  "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project: idea → TZ → spec → plan → autonomous build → proof.",
+  "author": { "name": "Muhammadsurur Abdulloev" },
+  "repository": "https://github.com/Amsurur/agentic-workflow",
+  "license": "UNLICENSED",
+  "keywords": ["workflow", "spec-driven", "gates", "hooks", "evidence"]
+}

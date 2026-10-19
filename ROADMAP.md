@@ -5,7 +5,7 @@
 | # | Topic | Status | What it settles for the template |
 |---|---|---|---|
 | 1 | Spec-driven: Spec Kit, Kiro, Agent OS vs BMad | ✅ ADR-0001…0005 | flow, gates, artifacts, traceability, plugin layers |
-| 2 | Context engineering + ADR | ✅ ADR-0006…0011 | context layers, `workflow.config.yaml`, session state, per-AC report, ADR + trap policy, language |
+| 2 | Context engineering + ADR | ✅ ADR-0006…0011 | context layers, workflow config, session state, per-AC report, ADR + trap policy, language |
 | 3 | Skills / subagents / hooks / MCP / plugins | ✅ ADR-0012…0018, `docs/PLUGIN.md` | mechanism map, branches, gate hooks, reviewers, improvement loop, MCP, onboarding |
 | 4 | AI code quality: adversarial review, evals, TDD | ✅ ADR-0019…0023 | test policy, mutation testing, review pipeline, workflow evals, correction capture |
 | 5 | Multi-agent orchestration | ✅ ADR-0024…0030 | model routing, budget profile, orchestration rules, background routines, contract-first, token hygiene, PR as explanation |
@@ -15,11 +15,12 @@
 **Discussion is complete (37 ADRs). Next: build.**
 
 ## Open questions parked for later topics
-- Final `workflow.config.yaml` schema (when building).
+- ~~Final config schema~~ → `schemas/workflow.config.schema.json` (ADR-0038).
 - Eval tooling: `claude plugin eval` vs skill-creator evals vs a small runner (when building).
 
 ## Build — next
-1. Plugin skeleton + `/init-project` + `web` profile (routing frontmatter, budget profile, hooks with evals).
+1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1).
+1b. Skills + agents + `/init-project` + `web` profile (routing frontmatter, budget profile, plugin evals) → change 002.
 2. Sandbox "barbershop": steps 0–8 end to end.
 3. Pilot: one M feature in PropTech OS through the flow.
 4. `backend`, `mobile`, `monorepo` profiles.

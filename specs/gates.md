@@ -1,0 +1,42 @@
+# Gates — how the deterministic core behaves now
+
+Truth about the system (ADR-0003). Changed by: `changes/001-plugin-core` (ADDED everything below).
+Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`, `checks.mjs`, `prompts.mjs`; wiring: `hooks/hooks.json`.
+
+## Activation
+- Hooks act only in projects that have `workflow.config.json` (ADR-0038). Elsewhere they print nothing and write nothing.
+- Every hook fails open: a crash logs `hook-error` to `.workflow/log.jsonl` (only in workflow projects) and the action proceeds.
+- The active change comes from the branch: `work/<YYYY-MM-DD>-<NNN>-<slug>` → `NNN`; `fix/<slug>` → S work; `branches.protected` (default `dev`, `main`) → protected; detached HEAD, no git, anything else → blocked for source writes. A repo with no commits yet still reports its branch.
+- Paths are compared case-insensitively and through real paths (symlinks such as `lib -> src` resolve to `src/`).
+
+## PreToolUse (Write, Edit, MultiEdit, NotebookEdit) — checked in this order
+1. **Protected paths** — `workflow.config.json` and `.workflow/` (always, in code), plus `paths.protected` and `paths.generated`, are never written. Patterns: `dir/` = prefix from the root; `name` = that file name at any depth; `*` / `**` globs.
+2. **Frozen artifacts** — `tz/TZ.md`, `changes/*/spec.md`, `changes/*/plan.md` whose status is `approved | in-progress | review | done`:
+   - allowed: task ticks (`- [ ]` ↔ `- [x]` on `Tn` lines), anything inside the **last** existing `## Log` section, a status change between frozen statuses;
+   - denied: any other body change, adding or removing a `## Log` heading, a status change back to `draft` (or none), and any edit whose result can't be computed (text not found verbatim). An approved TZ points to a change request (`tz/changes/CR-NNN.md`).
+3. **Approval (001-AC18)** — a new file can't be written already approved (write it as draft first); an approving edit may change only the status line; and setting `tz/TZ.md`, `spec.md` or `plan.md` from draft to approved is allowed only when the user, in this session and after the document last changed, sent an explicit approval: «утверждаю», «утверждено», «утвердил(а)», "approve(d)", "LGTM" or "go" — not negated («не утверждаю», "not approved"), not inside pasted content. The UserPromptSubmit hook records it in `.workflow/local/approvals.json` (session id + time; keep `.workflow/local/` out of git). Accepted risks: a plain "go" meant for something else still counts; one approval in a session covers every document that hasn't changed since (e.g. «утверждаю spec и план»).
+4. **Source gate** — files under `paths.source`:
+   - `fix/…` → allowed;
+   - `work/…-NNN-…` → allowed only when `changes/NNN-*/plan.md` is frozen (approved or later); otherwise denied with the next step (`/spec NNN` or finish `/plan NNN`);
+   - protected, other, detached and no-git → denied with "start a feature with `/spec NNN` or an S fix on `fix/<slug>`".
+- A deny returns `permissionDecision: "deny"` with the reason, and logs `{event, rule, decision, change, detail: "<tool> <relative path>"}`.
+
+## Stop and SubagentStop
+- `stop_hook_active: true` → always allowed (no loops).
+- `fix/…`: more than 2 changed files under `paths.source` vs `branches.base` (committed since merge-base + uncommitted + untracked) → block: "this is M-size — reduce to ≤2 files or move to `/spec`".
+- `work/…-NNN-…` with a frozen plan, implementation started (a task is ticked, or any file outside `changes/` and `.workflow/` changed) and unticked tasks → block (log detail: the open ids), unless the last message has a "Not done" / "Не сделано" marker followed by every open task id.
+- Subagents get the same rule, phrased "This subagent cannot stop silently".
+
+## SessionStart (startup | resume | clear | compact)
+Prints ≤ 30 lines (each ≤ 200 chars): session source, config problems, branch, feature folder, spec/plan/evidence status, `done/total` tasks with the current task, and the next step:
+`/spec` → finish spec (gate 2) → `/plan` → finish plan (gate 3) → `/implement` (next task) → `/verify` (unproven ACs) → PR, then `/archive`.
+
+## UserPromptSubmit
+Records explicit approvals (see PreToolUse rule 3) and logs `rule: approval`. Logs a likely correction ("нет, не так", "я же говорил/сказал/просил", "(это) не то", "wrong", "I said / told you") with `source: auto` and an excerpt ≤ 200 chars. Pasted content is ignored. The prompt is never changed or blocked.
+
+## CLIs
+- `node scripts/check.mjs analyze NNN [--dir <project>] [--json]` — AC without `R:`, AC with no task, AC missing from the coverage matrix, task without AC, unknown AC / task references, duplicate ids. Exit 1 on any problem.
+- `node scripts/check.mjs evidence NNN [--dir <project>] [--json]` — missing `evidence.md`, AC without a row, AC not ✅, and AC whose matrix proof names a test (test, unit, integration, e2e, vitest, jest, playwright, cypress, pytest, xunit, mocha, «тест») while no file matching `paths.tests` contains `[NNN-ACn]`. Exit 1 on any problem.
+
+## Log privacy
+`.workflow/log.jsonl` is committed (ADR-0016): paths are project-relative, stack traces have the project and home paths replaced, and likely secrets in prompt excerpts become `[redacted]`.

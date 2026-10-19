@@ -1,0 +1,77 @@
+
+### PreToolUse [Write] · exit 0 · 62 ms · branch main
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Writing source on `main` is not allowed. Start a feature with `/spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on a `fix/<slug>` branch."}}
+
+### PreToolUse [Write] · exit 0 · 59 ms · branch fix/typo
+(no output → allowed)
+
+### SessionStart [startup] · exit 0 · 52 ms · branch fix/typo
+[agentic-workflow] session startup
+Branch: fix/typo
+Mode: S fix — at most 2 source files, no spec/plan; run the checks before you stop.
+
+### PreToolUse [Edit] · exit 0 · 54 ms · branch work/2026-10-18-003-online-booking
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Only the user approves `changes/003-online-booking/plan.md`. Show it to the user and ask them to reply «утверждаю» / \"approve\" (or \"go\"); after that reply you may set its status. If you change the document again, it needs a fresh approval."}}
+
+### PreToolUse [Write] · exit 0 · 59 ms · branch work/2026-10-18-003-online-booking
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Feature 003: plan.md is \"draft\" — code can be written only after the plan is approved (gate 3). Next: finish `/plan 003` and get the user's approval."}}
+
+### UserPromptSubmit · exit 0 · 47 ms · branch work/2026-10-18-003-online-booking
+(no output → allowed)
+
+### PreToolUse [Edit] · exit 0 · 51 ms · branch work/2026-10-18-003-online-booking
+(no output → allowed)
+
+### SessionStart [compact] · exit 0 · 55 ms · branch work/2026-10-18-003-online-booking
+[agentic-workflow] session compact
+Branch: work/2026-10-18-003-online-booking
+Feature: 003 (changes/003-online-booking)
+Spec: approved · Plan: approved
+Tasks: 1/2 done · current: T2 — handle taken slot
+Next: `/implement 003` — continue with T2
+State lives in the files above — re-read plan.md before continuing.
+
+### PreToolUse [Edit] · exit 0 · 53 ms · branch work/2026-10-18-003-online-booking
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"`changes/003-online-booking/spec.md` is \"approved\" and its body is frozen. Once approved, only task ticks (`- [ ]` → `- [x]`), the existing `## Log` section and a change between approved / in-progress / review / done are editable. To change scope, stop and ask the user — a changed spec or plan needs a new approval."}}
+
+### PreToolUse [Edit] · exit 0 · 51 ms · branch work/2026-10-18-003-online-booking
+(no output → allowed)
+
+### PreToolUse [Write] · exit 0 · 51 ms · branch work/2026-10-18-003-online-booking
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"`.env` is a protected path in workflow.config.json (paths.protected / paths.generated) and must not be written by the agent."}}
+
+### Stop · exit 0 · 54 ms · branch work/2026-10-18-003-online-booking
+{"decision":"block","reason":"You cannot stop silently: feature 003 has open tasks: T2 — handle taken slot. Either finish them (tick each in plan.md after its commit), or end with the per-AC report and list every open task under a \"Not done\" heading with the reason (ADR-0009)."}
+
+### Stop · exit 0 · 51 ms · branch work/2026-10-18-003-online-booking
+(no output → allowed)
+
+### SubagentStop · exit 0 · 52 ms · branch work/2026-10-18-003-online-booking
+{"decision":"block","reason":"This subagent cannot stop silently: feature 003 has open tasks: T2 — handle taken slot. Either finish them (tick each in plan.md after its commit), or end with the per-AC report and list every open task under a \"Not done\" heading with the reason (ADR-0009)."}
+
+### UserPromptSubmit · exit 0 · 44 ms · branch work/2026-10-18-003-online-booking
+(no output → allowed)
+
+### PreToolUse [Write] · exit 0 · 52 ms · branch work/2026-10-18-003-online-booking
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"`workflow.config.json` belongs to the workflow itself (its config or its state) and only the user changes it. Ask the user if it needs to change."}}
+
+### analyze 003 · exit 0
+analyze 003: OK
+
+### evidence-check 003 · exit 1
+evidence 003: 3 problem(s)
+  - evidence.md is missing
+  - 003-AC1: no test named [003-AC1] found in paths.tests
+  - 003-AC2: no test named [003-AC2] found in paths.tests
+
+### .workflow/log.jsonl
+{"ts":"2026-10-19T06:18:25.209Z","source":"hook","event":"PreToolUse","rule":"source-gate","decision":"deny","detail":"Write src/a.ts"}
+{"ts":"2026-10-19T06:18:25.421Z","source":"hook","event":"PreToolUse","rule":"approval","decision":"deny","change":"003","detail":"Edit changes/003-online-booking/plan.md"}
+{"ts":"2026-10-19T06:18:25.487Z","source":"hook","event":"PreToolUse","rule":"source-gate","decision":"deny","change":"003","detail":"Write src/booking.ts"}
+{"ts":"2026-10-19T06:18:25.539Z","source":"user","event":"UserPromptSubmit","rule":"approval","decision":"recorded"}
+{"ts":"2026-10-19T06:18:25.719Z","source":"hook","event":"PreToolUse","rule":"frozen-artifact","decision":"deny","change":"003","detail":"Edit changes/003-online-booking/spec.md"}
+{"ts":"2026-10-19T06:18:25.834Z","source":"hook","event":"PreToolUse","rule":"protected-path","decision":"deny","change":"003","detail":"Write .env"}
+{"ts":"2026-10-19T06:18:25.894Z","source":"hook","event":"Stop","rule":"open-tasks","decision":"block","change":"003","detail":"open: T2"}
+{"ts":"2026-10-19T06:18:26.010Z","source":"hook","event":"SubagentStop","rule":"open-tasks","decision":"block","change":"003","detail":"open: T2"}
+{"ts":"2026-10-19T06:18:26.061Z","source":"auto","event":"UserPromptSubmit","rule":"correction","pattern":"нет-не-так","detail":"нет, не так — слот должен обновляться сразу"}
+{"ts":"2026-10-19T06:18:26.120Z","source":"hook","event":"PreToolUse","rule":"protected-path","decision":"deny","change":"003","detail":"Write workflow.config.json"}

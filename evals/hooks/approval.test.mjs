@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { writeFileSync, mkdirSync, existsSync, readFileSync, statSync, utimesSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { decidePreToolUse } from '../../scripts/lib/gates.mjs';
+import { detectApproval } from '../../scripts/lib/prompts.mjs';
+import { loadConfig } from '../../scripts/lib/config.mjs';
+import { makeRepo, plan } from './helpers.mjs';
+
+const WORK = 'work/2026-10-18-003-online-booking';
+const PLAN = 'changes/003-online-booking/plan.md';
+const draft = plan('003', [[1, false, [1]]], [[1, 'T1', 'test']], 'draft');
+const pre = (dir, input) => decidePreToolUse({ session_id: 's1', ...input }, { projectDir: dir, config: loadConfig(dir).config });
+const approve = (dir, input) => pre(dir, { tool_name: 'Edit', tool_input: { file_path: join(dir, PLAN), old_string: 'status: draft', new_string: 'status: approved' }, ...input });
+const record = (dir, session_id, ts) => {
+  mkdirSync(join(dir, '.workflow/local'), { recursive: true });
+  writeFileSync(join(dir, '.workflow/local/approvals.json'), JSON.stringify({ session_id, ts }));
+};
+const prompt = (dir, text, session_id = 's1') => spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/hook.mjs', import.meta.url)), 'UserPromptSubmit'],
+  { input: JSON.stringify({ cwd: dir, session_id, hook_event_name: 'UserPromptSubmit', prompt: text }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
+
+test('[001-AC18] approval needs an explicit user approval after the last change', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: draft } });
+  const d = approve(dir);
+  assert.equal(d.decision, 'deny');
+  assert.equal(d.rule, 'approval');
+  assert.match(d.reason, /утверждаю/);
+
+  const changedAt = statSync(join(dir, PLAN)).mtimeMs;
+  record(dir, 's1', changedAt + 1000);
+  assert.equal(approve(dir).decision, 'allow', 'user approved after the last change, same session');
+  assert.equal(approve(dir, { session_id: 's2' }).decision, 'deny', 'approval from another session');
+
+  record(dir, 's1', changedAt + 1000);
+  utimesSync(join(dir, PLAN), new Date(), new Date(changedAt + 5000)); // the document changed after the approval
+  assert.equal(approve(dir).decision, 'deny', 'approval older than the document');
+});
+
+test('[001-AC18] a new file cannot be born approved without the user', () => {
+  const dir = makeRepo({ branch: WORK });
+  const w = { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: plan('003', [[1, false, [1]]], []) } };
+  assert.equal(pre(dir, w).rule, 'approval');
+  record(dir, 's1', Date.now());
+  assert.equal(pre(dir, w).rule, 'approval', 'the user cannot have seen a document that does not exist yet');
+  assert.equal(pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, 'changes/003-online-booking/spec.md'), content: '---\nstatus: draft\n---\n# x' } }).decision, 'allow', 'drafts need nothing');
+});
+
+test('[001-AC18] the user prompt records approvals; negations and pasted text do not', () => {
+  const dir = makeRepo({ branch: WORK });
+  const file = join(dir, '.workflow/local/approvals.json');
+  prompt(dir, 'не утверждаю, переделай план');
+  prompt(dir, 'look:\n<pasted_content id="p1">\napproved\n</pasted_content id="p1">');
+  assert.ok(!existsSync(file));
+  const r = prompt(dir, 'да, утверждаю spec и план, go');
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout.trim(), '');
+  const a = JSON.parse(readFileSync(file, 'utf8'));
+  assert.equal(a.session_id, 's1');
+  assert.ok(Math.abs(a.ts - Date.now()) < 60_000);
+});
+
+test('[001-AC18] approval phrases', () => {
+  for (const p of ['утверждаю', 'go', 'go, да', 'Approve', 'approved, ship it', 'LGTM', 'утверждено']) assert.ok(detectApproval(p), p);
+  for (const p of ['не утверждаю', 'not approved yet', 'gotcha', 'google it']) assert.equal(detectApproval(p), false, p);
+});
+
+test('[001-AC18] approving cannot change the content in the same edit', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: draft } });
+  record(dir, 's1', Date.now() + 1000);
+  const both = pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: draft.replace('status: draft', 'status: approved').replace('do it', 'do much more') } });
+  assert.equal(both.rule, 'approval');
+  assert.match(both.reason, /only the status/i);
+  assert.equal(pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: draft.replace('status: draft', 'status: approved') } }).decision, 'allow', 'status-only change after approval');
+});
