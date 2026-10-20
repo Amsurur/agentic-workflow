@@ -28,7 +28,7 @@ Feature `$0`. Budget: `${user_config.budget}`. Report language: `${user_config.e
 
 ## 2. Review (gate 4)
 Save the diff for the reviewers: `git diff <branches.base>...HEAD > changes/$0-*/evidence/review.diff`.
-Run the lenses **in parallel**, each with the paths of spec.md, plan.md, evidence.md and review.diff:
+Run the lenses **in parallel and in the foreground** — all calls in one message, then wait for every result (never in the background: the verdict needs them). Give each the paths of spec.md, plan.md, evidence.md and review.diff:
 
 | budget | M feature | L feature (`size: L` in spec.md) |
 |---|---|---|
