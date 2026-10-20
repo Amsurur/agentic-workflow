@@ -78,7 +78,7 @@ test('[002-AC15] every command named by hooks exists as a skill', () => {
 });
 
 test('[002-AC12] skills pre-approve only safe git commands', () => {
-  const RISKY = /Bash\(git (branch|pull|switch|push|reset|merge|rebase) \*\)|Bash\(git push|Bash\(git reset|--force|-D\b/;
+  const RISKY = /Bash\(git (branch|pull|switch|push|reset|merge|rebase) \*\)|Bash\(git push|Bash\(git reset|Bash\(git branch -[dD]|--force|-f\b|-D\b/;
   for (const s of SKILLS) assert.doesNotMatch(read(`skills/${s}/SKILL.md`).split('---')[1], RISKY, `${s}: allowed-tools too broad`);
 });
 
