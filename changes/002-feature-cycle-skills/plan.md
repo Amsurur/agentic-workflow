@@ -42,7 +42,7 @@ Modify: `.claude-plugin/plugin.json` + `marketplace.json` (name `aw`, `userConfi
 - [x] T5 — `templates/report.md` + skill `spec` · AC: 002-AC1, 002-AC2 · files: skills/spec/SKILL.md, templates/report.md
 - [x] T6 — Skill `plan` · AC: 002-AC3 · files: skills/plan/SKILL.md
 - [x] T7 — Skill `implement` · AC: 002-AC4, 002-AC5, 002-AC6 · files: skills/implement/SKILL.md
-- [ ] T8 — Skill `verify` (evidence, screenshots, review pipeline by budget) · AC: 002-AC7, 002-AC8 · files: skills/verify/SKILL.md
+- [x] T8 — Skill `verify` (evidence, screenshots, review pipeline by budget) · AC: 002-AC7, 002-AC8 · files: skills/verify/SKILL.md
 - [ ] T9 — Skills `archive`, `start`, `stop`, `note` · AC: 002-AC9, 002-AC10, 002-AC11 · files: skills/{archive,start,stop,note}/SKILL.md
 - [ ] T10 — Plugin eval cases for `spec`, `plan`, `note` (deterministic graders, fixtures) and one run `--runs 3 --ablation none` · AC: 002-AC16 · files: evals/spec-*/, evals/plan-*/, evals/note-*/
 - [ ] T11 — Live walk in a sandbox project: spec → plan → implement one task → verify → archive with the user's approvals; `specs/feature-cycle.md`; docs (README, GUIDE.ru, PLUGIN, ROADMAP) · AC: 002-AC1, 002-AC3, 002-AC5, 002-AC7, 002-AC9, 002-AC10 · files: specs/feature-cycle.md, README.md, docs/GUIDE.ru.md, docs/PLUGIN.md, ROADMAP.md
