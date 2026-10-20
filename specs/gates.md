@@ -1,6 +1,6 @@
 # Gates — how the deterministic core behaves now
 
-Truth about the system (ADR-0003). Changed by: `changes/001-plugin-core` (ADDED everything below).
+Truth about the system (ADR-0003). Changed by: `changes/archive/001-plugin-core` (ADDED everything below).
 Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`, `checks.mjs`, `prompts.mjs`; wiring: `hooks/hooks.json`.
 
 ## Activation

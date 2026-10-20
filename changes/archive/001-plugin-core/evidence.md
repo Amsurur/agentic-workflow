@@ -1,5 +1,5 @@
 ---
-status: review
+status: done
 change: "001"
 ---
 
@@ -14,7 +14,7 @@ Run on 2026-10-19, branch `work/2026-10-18-001-plugin-core`, Node 25.9 locally (
 | AC | Status | Evidence |
 |---|---|---|
 | 001-AC1 | ✅ | `npm run validate`: both manifests "Validation passed" locally; CI job `validate` runs the same with a pinned CLI |
-| 001-AC2 | ⚠️ | hooks load path proven by test `[001-AC11] [001-AC2] hooks.json wires every event…` + the smoke walk through hooks.json; **not yet seen in a real Claude Code session** (`/hooks` listing) — headless `claude -p` failed: "OAuth session expired". User check below |
+| 001-AC2 | ✅ | live check by the user on 2026-10-20 in a real Claude Code session (`claude --plugin-dir …` in a fresh repo): `/hooks` lists the 5 agentic-workflow events; "create src/a.ts" on `main` was refused by the source gate. Also test `[001-AC11] [001-AC2] hooks.json wires every event…` |
 | 001-AC3 | ✅ | tests `[001-AC3]` ×5 (draft plan, missing folder, approved plan, letter case, symlink/realpath); smoke: `src/booking.ts` denied while plan is draft |
 | 001-AC4 | ✅ | test `[001-AC4] allows source write on fix branch`; smoke on `fix/typo` |
 | 001-AC5 | ✅ | tests `[001-AC5]` (dev/main/other; detached, unborn, no git); smoke on `main` |
@@ -29,7 +29,7 @@ Run on 2026-10-19, branch `work/2026-10-18-001-plugin-core`, Node 25.9 locally (
 | 001-AC14 | ✅ | test `[001-AC14] crashing hook fails open and logs`; log stays out of projects without `workflow.config.json` |
 | 001-AC15 | ✅ | tests `[001-AC15]` ×3 (fields, change + detail, relative paths, redacted secrets, relative stack traces); smoke log: 10 lines |
 | 001-AC16 | ✅ | tests `[001-AC16]` ×4 (ru/en phrases, false positives, pasted content, entry point) |
-| 001-AC17 | ⚠️ | `.github/workflows/ci.yml` (Node 20 + 24 tests, validate, no model calls); waiting for the first CI run on the PR |
+| 001-AC17 | ✅ | CI on PR #5, all green without model calls: [validate](https://github.com/Amsurur/agentic-workflow/actions/runs/39209790373/job/117920401109) · [tests node 20](https://github.com/Amsurur/agentic-workflow/actions/runs/39209790373/job/117920401203) · [tests node 24](https://github.com/Amsurur/agentic-workflow/actions/runs/39209790373/job/117920400912) |
 | 001-AC18 | ✅ | tests `[001-AC18]` ×5 (no approval, other session, stale approval, born-approved file, content change in the approving edit, prompt recording, negations); smoke: self-approval denied → user «утверждаю» → allowed |
 
 ## Checks
@@ -46,12 +46,10 @@ Run on 2026-10-19, branch `work/2026-10-18-001-plugin-core`, Node 25.9 locally (
 - `main` already contains T1–T7: PR #4 was merged while implementation was still running. This PR brings the rest.
 
 ## Not done
-- 001-AC2 live check in Claude Code (needs a logged-in CLI — the user, see below).
-- 001-AC17 CI result — known after the PR's first run.
-- Optional review findings left for later (logged, not blocking): one approval covers all unchanged documents in the session; "Not done" marker may appear anywhere in the message; "approve? no, wait" / "go back" count as approval; a wrong config type (string instead of array) makes hooks fail open; writes through the Bash tool are not gated (planned for 002).
+- Nothing required. Optional review findings left for later (logged, not blocking): one approval covers all unchanged documents in the session; "Not done" marker may appear anywhere in the message; "approve? no, wait" / "go back" count as approval; a wrong config type (string instead of array) makes hooks fail open; writes through the Bash tool are not gated (planned for 002).
 
 ## Unsure about
-- Whether Claude Code accepts the top-level `description` key in `hooks/hooks.json` at runtime — `validate --strict` passes, the live check (AC2) will confirm.
+- Nothing: the live check (AC2) confirmed Claude Code loads `hooks/hooks.json` as written.
 
 ## User check for 001-AC2 (2 minutes)
 ```bash
