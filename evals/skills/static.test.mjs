@@ -30,10 +30,11 @@ test('[002-AC12] every skill and agent declares model, effort, compensates', () 
     assert.equal(d['disable-model-invocation'] === 'true', GATE_SKILLS.includes(s), `${s}: disable-model-invocation`);
     assert.ok(read(rel).split('\n').length < 500, `${s}: under 500 lines`);
   }
+  const AGENT_ROUTING = { implementer: ['sonnet', 'medium'] };
   for (const a of AGENTS) {
     const d = fm(`agents/${a}.md`);
     assert.equal(d.name, a);
-    assert.ok(d.model && d.effort, `${a}: model + effort`);
+    assert.deepEqual([d.model, d.effort], AGENT_ROUTING[a] || ['opus', 'high'], `${a}: model/effort per ADR-0024`);
     assert.ok(d.description && d.description.length > 20, `${a}: description`);
   }
 });
@@ -50,7 +51,11 @@ test('[002-AC6] implementer is sonnet without Agent tool', () => {
   const d = fm('agents/implementer.md');
   assert.equal(d.model, 'sonnet');
   assert.ok(tools(d.tools).length > 0, 'explicit tools list');
-  assert.ok(!tools(d.tools).includes('Agent'), 'cannot spawn agents');
+  assert.ok(!tools(d.tools).some(t => ['Agent', 'Task'].includes(t)), 'cannot spawn agents (Agent / Task)');
+  const body = read('skills/implement/SKILL.md');
+  assert.doesNotMatch(body, /\/model opus/, 'a skill cannot switch the model with a slash command');
+  assert.match(body, /model:\s*opus|model `opus`|`model: "?opus/i, 'escalation re-runs aw:implementer with an opus model override');
+  assert.match(body, /\$\{user_config\.budget\}/, 'implement reads the budget (ADR-0032: opus on max/api)');
 });
 
 test('[002-AC14] userConfig declares budget and explain_language', () => {
@@ -59,14 +64,28 @@ test('[002-AC14] userConfig declares budget and explain_language', () => {
   assert.deepEqual(p.userConfig.budget.options, ['pro', 'max', 'api']);
   assert.equal(p.userConfig.budget.default, 'pro');
   assert.equal(p.userConfig.explain_language.default, 'ru');
-  for (const s of ['implement', 'verify']) assert.match(read(`skills/${s}/SKILL.md`), /\$\{user_config\.explain_language\}/, `${s} reads explain_language`);
+  for (const s of ['spec', 'plan', 'implement', 'verify', 'archive', 'start']) assert.match(read(`skills/${s}/SKILL.md`), /\$\{user_config\.explain_language\}/, `${s} reads explain_language`);
   assert.match(read('skills/verify/SKILL.md'), /\$\{user_config\.budget\}/, 'verify reads budget');
 });
 
 test('[002-AC15] every command named by hooks exists as a skill', () => {
   const lib = readdirSync(join(ROOT, 'scripts/lib')).map(f => read(`scripts/lib/${f}`)).join('\n');
-  const named = [...lib.matchAll(/\/aw:([a-z-]+)/g)].map(m => m[1]);
+  const skillsText = SKILLS.map(s => read(`skills/${s}/SKILL.md`)).join('\n') + AGENTS.map(a => read(`agents/${a}.md`)).join('\n');
+  const named = [...(lib + skillsText).matchAll(/\/aw:([a-z-]+)/g)].map(m => m[1]);
   assert.ok(named.length >= 5, 'hook messages use namespaced commands');
   for (const n of new Set(named)) assert.ok(existsSync(join(ROOT, `skills/${n}/SKILL.md`)), `/aw:${n} exists`);
   assert.doesNotMatch(lib, /`\/(spec|plan|implement|verify|archive)\b/, 'no un-namespaced command names left');
+});
+
+test('[002-AC12] skills pre-approve only safe git commands', () => {
+  const RISKY = /Bash\(git (branch|pull|switch|push|reset|merge|rebase) \*\)|Bash\(git push|Bash\(git reset|--force|-D\b/;
+  for (const s of SKILLS) assert.doesNotMatch(read(`skills/${s}/SKILL.md`).split('---')[1], RISKY, `${s}: allowed-tools too broad`);
+});
+
+test('[002-AC13] agent frontmatter is valid simple YAML (descriptions with ": " are quoted)', () => {
+  for (const a of AGENTS) {
+    const line = read(`agents/${a}.md`).split('\n').find(l => l.startsWith('description:'));
+    const value = line.slice('description:'.length).trim();
+    assert.ok(!/: /.test(value) || /^["'].*["']$/.test(value), `${a}: quote the description`);
+  }
 });

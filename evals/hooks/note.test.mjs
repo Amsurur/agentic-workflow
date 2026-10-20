@@ -17,3 +17,13 @@ test('[002-AC11] note writes a source:note entry', () => {
   assert.match(e.detail, /missed the <Can> gate/);
   assert.doesNotMatch(e.detail, /sk-abcdef/, 'secrets redacted');
 });
+
+test('[002-AC11] note works without --dir (the way /aw:note calls it) and via stdin', () => {
+  const dir = makeRepo({ branch: 'main' });
+  const script = fileURLToPath(new URL('../../scripts/check.mjs', import.meta.url));
+  execFileSync(process.execPath, [script, 'note', 'без флага dir'], { cwd: dir });
+  execFileSync(process.execPath, [script, 'note', '--stdin'], { cwd: dir, input: 'text with "quotes", $(whoami) and `ticks` --dir /elsewhere\n' });
+  const lines = readFileSync(join(dir, '.workflow/log.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(lines[0].detail, 'без флага dir');
+  assert.equal(lines[1].detail, 'text with "quotes", $(whoami) and `ticks` --dir /elsewhere', 'stdin text is taken literally, flags inside it are text');
+});
