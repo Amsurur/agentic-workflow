@@ -12,9 +12,9 @@ allowed-tools:
 Pass the text on stdin with a quoted heredoc, so quotes, `$( )` or backticks in it stay plain text:
 
 ```bash
-node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs note --stdin <<'AW_NOTE'
+node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs note --stdin <<'AW_NOTE_END_9F2C'
 $ARGUMENTS
-AW_NOTE
+AW_NOTE_END_9F2C
 ```
 
 Then repeat back in one line what was recorded.

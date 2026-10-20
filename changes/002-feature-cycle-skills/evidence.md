@@ -7,7 +7,7 @@ change: "002"
 
 2026-10-20, branch `work/2026-10-20-002-feature-cycle-skills`.
 - `npm test` → **70 / 70** (hooks, scripts, static skill/agent checks; no model calls). `npm run validate` → marketplace ✔, plugin + skills + agents + hooks ✔.
-- Plugin evals (fallback runner, strict): [`evidence/evals-2026-10-20.md`](evidence/evals-2026-10-20.md) — spec 3/3, plan 3/3, note 3/3 (after a fix; was 2/3).
+- Plugin evals (fallback runner, strict): [`evidence/evals-2026-10-20.md`](evidence/evals-2026-10-20.md) — spec 3/3, plan 3/3 (regraded transcripts from before the last small skill-text edits), note 3/3 (after a fix; was 2/3).
 - Live walk in throwaway repos: [`evidence/walk-2026-10-20.md`](evidence/walk-2026-10-20.md) — full cycle + archive after merge + stop with a remote; it found 5 real defects, all fixed.
 
 ## Evidence
@@ -32,7 +32,7 @@ change: "002"
 
 ## Checks
 - [x] tests — 70 / 70 · [x] validate · [x] analyze 002 — OK
-- [x] review (gate 4) — 4 lenses; blocking findings fixed (see Deviations and the plan Log)
+- [x] review (gate 4) — 4 lenses, then one combined re-review: all earlier findings fixed; its 2 new blocking items (branch-deletion pre-approval, broken paths in specs/gates.md) fixed
 
 ## Deviations (↔)
 - Gate-4 review found and the walks confirmed: `check.mjs note` broken without `--dir`; my first eval report overstated `note` (3/3 → really 2/3); the first runner's checks were looser than the graders; `/model opus` escalation impossible from a skill; implement ignored `budget` (ADR-0032); `git branch *` / `git pull *` too broad; agent YAML descriptions unquoted; `/aw:improve` named but missing. All fixed with red tests first.
