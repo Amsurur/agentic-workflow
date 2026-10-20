@@ -3,7 +3,7 @@
 One portable agentic workflow for every project (frontend, backend, mobile, monorepo) on Claude Code:
 client idea → TZ → feature spec → plan → autonomous implementation → evidence → archive.
 
-**Status:** v0.1 — deterministic core built (change 001: gate hooks, `analyze`, `evidence-check`, tests, CI). Skills, agents and stack profiles come next (002–004).
+**Status:** v0.2 — deterministic core (001) + feature-cycle commands and agents (002). Next: `init-project`, TZ commands and the `web` profile (003).
 Pilot: PropTech OS (frontend).
 
 ## Where to start reading
@@ -33,12 +33,15 @@ Pilot: PropTech OS (frontend).
 ```bash
 # in a project that has workflow.config.json (copy templates/workflow.config.json)
 claude --plugin-dir ~/Desktop/Projects/agentic-workflow
+# or install it: /plugin marketplace add Amsurur/agentic-workflow  →  /plugin install aw@agentic-workflow
 ```
 
-How the gates behave: [`specs/gates.md`](specs/gates.md).
+Commands: `/aw:spec` → `/aw:plan` → `/aw:implement` → `/aw:verify` → `/aw:archive`, plus `/aw:start`, `/aw:stop`, `/aw:note`
+([`specs/feature-cycle.md`](specs/feature-cycle.md)). How the gates behave: [`specs/gates.md`](specs/gates.md).
 
 ## Develop
-- `npm test` — hook and script tests (`node:test`, no model calls); CI runs them on Node 20 and 24.
+- `npm test` — hook, script and static skill/agent tests (`node:test`, no model calls); CI runs them on Node 20 and 24.
+- Plugin evals (cost model usage, run by hand): `claude plugin eval . --runs 3 --ablation none --scaffold`, or `node evals/plugin/fallback-runner.mjs . <case> 3` where the Bash sandbox is unavailable.
 - `npm run validate` — `claude plugin validate --strict` for the marketplace and the plugin.
 - `node scripts/check.mjs analyze NNN` · `node scripts/check.mjs evidence NNN` (`--json` for skills) — gate 3 / gate 4 structure checks.
 - `scripts/adr-index.sh` — regenerates `docs/adr/README.md`.

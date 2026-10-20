@@ -20,7 +20,12 @@
 
 ## Build — next
 1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1).
-1b. Skills + agents + `/init-project` + `web` profile (routing frontmatter, budget profile, plugin evals) → change 002.
+1b. Feature-cycle skills + agents + userConfig + plugin evals → change 002 (v0.2).
+1c. `/aw:init-project` + `web` profile + `/aw:discover`, `/aw:write-tz`, `/aw:review-tz`, `/aw:workflow-guide` → change 003.
+
+## Proposals waiting for the user
+- Stop hook: keep blocking while `stop_hook_active` (Claude Code itself ends the loop after 8 blocks) instead of passing on the second stop — would change approved 001-AC8. Seen in the 002 live walk: the agent ended once without a "Not done" list after one block.
+- Gate writes through the Bash tool (out of scope for 001/002).
 2. Sandbox "barbershop": steps 0–8 end to end.
 3. Pilot: one M feature in PropTech OS through the flow.
 4. `backend`, `mobile`, `monorepo` profiles.

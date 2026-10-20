@@ -1,7 +1,7 @@
 # Plugin structure
 
 How the core (ADR-0005) is laid out once it is built. Mechanism choices follow [ADR-0012](adr/0012-mechanism-map.md).
-Built so far (change 001): `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
+Built so far (001 + 002): `skills/` spec, plan, implement, verify, archive, start, stop, note; `agents/` spec-reviewer, review-ac/-safety/-standards/-tests, implementer; plugin name `aw` with `userConfig` (ADR-0039, ADR-0040). From 001: `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
 
 ```
 agentic-workflow/                      # this repo = plugin + its own marketplace
@@ -85,7 +85,7 @@ The per-user budget profile lives in `~/.claude/agentic-workflow.yaml` (`budget:
 
 ```bash
 /plugin marketplace add Amsurur/agentic-workflow
-/plugin install agentic-workflow@agentic-workflow
+/plugin install aw@agentic-workflow
 /init-project
 ```
 
