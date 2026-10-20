@@ -1,0 +1,57 @@
+---
+status: review
+change: "002"
+---
+
+# 002 — Evidence
+
+2026-10-20, branch `work/2026-10-20-002-feature-cycle-skills`.
+- `npm test` → **70 / 70** (hooks, scripts, static skill/agent checks; no model calls). `npm run validate` → marketplace ✔, plugin + skills + agents + hooks ✔.
+- Plugin evals (fallback runner, strict): [`evidence/evals-2026-10-20.md`](evidence/evals-2026-10-20.md) — spec 3/3, plan 3/3, note 3/3 (after a fix; was 2/3).
+- Live walk in throwaway repos: [`evidence/walk-2026-10-20.md`](evidence/walk-2026-10-20.md) — full cycle + archive after merge + stop with a remote; it found 5 real defects, all fixed.
+
+## Evidence
+| AC | Status | Evidence |
+|---|---|---|
+| 002-AC1 | ⚠️ | eval `spec-creates-draft` 3/3: branch via real `git switch -c`, draft spec, EARS AC with ID and `R:`. **Not shown:** asking open questions one at a time (the eval forbids questions) → user check below |
+| 002-AC2 | ⚠️ | eval: a real `aw:spec-reviewer` call before the approval request in 3/3; self-approval is blocked by the 001 hook (AC18). **Not shown:** the full human flow → user check below |
+| 002-AC3 | ⚠️ | eval `plan-passes-analyze` 3/3 (real `check.mjs analyze` on the result). **Not shown:** an architectural decision becoming an ADR `proposed` (the fixture feature had none) |
+| 002-AC4 | ✅ | walk: `/aw:implement 003` on a draft plan stopped, named `/aw:plan 003` + approval, touched no code |
+| 002-AC5 | ✅ | walk: red → green → tick per task, per-AC report in Russian with «Не сделано» / «Не уверен»; the skill now asks for ↔ when a test passes before code (seen on T2) |
+| 002-AC6 | ⚠️ | test `[002-AC6] implementer is sonnet without Agent tool` (also no `Task`, no `/model opus`, budget read); walk: delegation in the foreground + own re-check. **Not exercised:** the opus escalation after BLOCKED / two failures |
+| 002-AC7 | ⚠️ | walk: checks run, `evidence.md` per AC, `check.mjs evidence` OK. **Not exercised:** screenshots for `verify.method: browser` (no web app in the fixtures) → planned for the 003 sandbox |
+| 002-AC8 | ⚠️ | walk: budget pro + size M → exactly 2 lenses, 0 blocking / 3 optional, verdict per AC. **Not exercised:** L or max → 4 lenses |
+| 002-AC9 | ✅ | walk part 2 (run C): specs updated, folder archived, archive branch, retro per rule + auto correction to confirm, merged branch deleted with `-d`; test `[002-AC9] auto corrections and approvals carry the active change…` |
+| 002-AC10 | ✅ | walk: `/aw:start` waits for go; `/aw:stop` with a real `origin`: 0 `git push` calls, remote refs unchanged, commit only proposed |
+| 002-AC11 | ✅ | tests `[002-AC11]` ×2 (with and without `--dir`, stdin with quotes/`$( )`/flags as text, redaction) + eval `note-logs` 3/3, 0 failed calls |
+| 002-AC12 | ✅ | tests `[002-AC12]` ×2 (model/effort/compensates/disable-model-invocation for every skill and agent; only safe git commands pre-approved) |
+| 002-AC13 | ✅ | tests `[002-AC13]` ×2 (reviewers Read/Grep/Glob on opus; quoted YAML descriptions) |
+| 002-AC14 | ✅ | test `[002-AC14] userConfig declares budget and explain_language` (6 skills read it) + validate |
+| 002-AC15 | ✅ | test `[002-AC15]` — every `/aw:` name in hook messages, skills and agents exists as a skill |
+| 002-AC16 | ✅ | 3 eval cases with deterministic graders × 3 runs ([evals](evidence/evals-2026-10-20.md)); through the fallback runner because `claude plugin eval` can't sandbox Bash on this machine (plan risk) |
+
+## Checks
+- [x] tests — 70 / 70 · [x] validate · [x] analyze 002 — OK
+- [x] review (gate 4) — 4 lenses; blocking findings fixed (see Deviations and the plan Log)
+
+## Deviations (↔)
+- Gate-4 review found and the walks confirmed: `check.mjs note` broken without `--dir`; my first eval report overstated `note` (3/3 → really 2/3); the first runner's checks were looser than the graders; `/model opus` escalation impossible from a skill; implement ignored `budget` (ADR-0032); `git branch *` / `git pull *` too broad; agent YAML descriptions unquoted; `/aw:improve` named but missing. All fixed with red tests first.
+- Walks found: implementer and review lenses started in the background; auto corrections logged without `change`; archive skipped the branch cleanup. All fixed.
+- Static tests were written in T2 before the skills existed (red), so T5–T9 have no own red commits.
+- Changed tests: hook tests now expect `/aw:` names (ADR-0040); `[002-AC6]` and `[002-AC12]` tightened after review.
+
+## Not done
+- 002-AC1, 002-AC2 human parts — user check below (5 minutes).
+- 002-AC3 (ADR proposed), 002-AC6 (opus escalation), 002-AC7 (browser screenshots), 002-AC8 (4 lenses for L/max) — proposed to prove in the 003 sandbox (a web app, an L feature).
+- Optional review findings kept for later: eval grader `analyze-ok` reads only the trace in the real runner; `git add/commit *` still pre-approved (a hook on Bash is planned).
+
+## Unsure about
+- Whether `${user_config.explain_language}` is substituted when the plugin is loaded with `--plugin-dir` (the walk agent once wrote "Default is ru"); via `/plugin install` Claude Code asks for the values.
+
+## User check for 002-AC1 / 002-AC2 (5 minutes)
+```bash
+cd /tmp && rm -rf aw-spec-try && mkdir aw-spec-try && cd aw-spec-try && git init -q -b main && cp ~/Desktop/Projects/agentic-workflow/templates/workflow.config.json . && sed -i '' 's/"dev"/"main"/' workflow.config.json && git add -A && git commit -qm init
+claude --plugin-dir ~/Desktop/Projects/agentic-workflow
+```
+In the session: `/aw:spec 003 онлайн-запись к мастеру`. Expect: questions **one at a time**; reviewer findings shown; a request to approve.
+Reply «утверждаю» → the spec becomes `approved` and the next step `/aw:plan 003` is named.
