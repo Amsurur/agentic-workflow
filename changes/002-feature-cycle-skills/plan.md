@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 change: "002"
 spec: changes/002-feature-cycle-skills/spec.md
 created: 2026-10-20
@@ -78,3 +78,4 @@ Skills `spec`/`plan` and reviewers: opus · high. `implement`/`implementer`: son
 
 ## Log
 - 2026-10-20 — plan created (draft). Waits for gate 2 (spec) and gate 3.
+- 2026-10-20 — gate 3: plan approved by the user; D1 (`aw`), D2 (`userConfig`) accepted.
