@@ -19,7 +19,7 @@ Feature `$0`: $ARGUMENTS
 - `changes/$0-<slug>/spec.md`, `status: draft`, built from `${CLAUDE_PLUGIN_ROOT}/templates/spec.md`, written in `project.ui_language`:
   - **Goal** — who gets what, no technology;
   - **Source** — R-IDs from `tz/TZ.md` / `tz/features.md` when they exist;
-  - **Acceptance criteria** — one line each: `- $0-ACn — <EARS sentence> · R: <R-ID>`; cover error, empty and permission states where they apply;
+  - **Acceptance criteria** — one line each: `- $0-ACn — <EARS sentence> · R: <R-ID>`; EARS keywords in the same language as the text (ru: КОГДА / ЕСЛИ … ТО / ПОКА / ГДЕ … СИСТЕМА ДОЛЖНА; en: WHEN / IF … THEN / WHILE / WHERE … THE SYSTEM SHALL); cover error, empty and permission states where they apply;
   - **Must NOT**, **Delta to specs/**, **Open questions**.
 - No open questions left: ask them **one at a time** (AskUserQuestion), write each answer into the spec. What the user doesn't know stays an open question — never invent business rules.
 - The `aw:spec-reviewer` agent has reviewed the spec (pass it the spec path and `tz/TZ.md` if present). Fix blocking findings; keep the optional ones for the user.

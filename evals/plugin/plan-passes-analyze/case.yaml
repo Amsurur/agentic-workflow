@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: plan-passes-analyze
+description: /aw:plan writes plan.md whose tasks and coverage matrix pass check.mjs analyze.
+tags: [plan]
+context:
+  scaffold_script: scaffold.sh
