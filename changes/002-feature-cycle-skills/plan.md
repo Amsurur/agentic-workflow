@@ -39,7 +39,7 @@ Modify: `.claude-plugin/plugin.json` + `marketplace.json` (name `aw`, `userConfi
 - [x] T2 — Static tests for skills and agents (frontmatter, model/effort table, compensates, disable-model-invocation, reviewer tools, implementer without Agent, command names in hook messages exist) · AC: 002-AC12, 002-AC13, 002-AC15 · files: evals/skills/static.test.mjs, package.json
 - [x] T3 — `check.mjs note` + namespaced command names in gates/state messages · AC: 002-AC11, 002-AC15 · files: scripts/check.mjs, scripts/lib/gates.mjs, scripts/lib/state.mjs, evals/hooks/*.test.mjs
 - [x] T4 — Agents: spec-reviewer, 4 review lenses, implementer · AC: 002-AC2, 002-AC6, 002-AC8, 002-AC13 · files: agents/*.md
-- [ ] T5 — `templates/report.md` + skill `spec` · AC: 002-AC1, 002-AC2 · files: skills/spec/SKILL.md, templates/report.md
+- [x] T5 — `templates/report.md` + skill `spec` · AC: 002-AC1, 002-AC2 · files: skills/spec/SKILL.md, templates/report.md
 - [ ] T6 — Skill `plan` · AC: 002-AC3 · files: skills/plan/SKILL.md
 - [ ] T7 — Skill `implement` · AC: 002-AC4, 002-AC5, 002-AC6 · files: skills/implement/SKILL.md
 - [ ] T8 — Skill `verify` (evidence, screenshots, review pipeline by budget) · AC: 002-AC7, 002-AC8 · files: skills/verify/SKILL.md
