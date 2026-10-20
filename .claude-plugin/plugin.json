@@ -1,10 +1,37 @@
 {
-  "name": "agentic-workflow",
+  "name": "aw",
   "displayName": "Agentic Workflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project: idea → TZ → spec → plan → autonomous build → proof.",
-  "author": { "name": "Muhammadsurur Abdulloev" },
+  "author": {
+    "name": "Muhammadsurur Abdulloev"
+  },
   "repository": "https://github.com/Amsurur/agentic-workflow",
   "license": "UNLICENSED",
-  "keywords": ["workflow", "spec-driven", "gates", "hooks", "evidence"]
+  "keywords": [
+    "workflow",
+    "spec-driven",
+    "gates",
+    "hooks",
+    "evidence"
+  ],
+  "userConfig": {
+    "budget": {
+      "type": "string",
+      "title": "Budget profile",
+      "description": "Your Claude plan: pro keeps reviews and evals small to save limits; max/api run the full review (ADR-0025).",
+      "options": [
+        "pro",
+        "max",
+        "api"
+      ],
+      "default": "pro"
+    },
+    "explain_language": {
+      "type": "string",
+      "title": "Explanation language",
+      "description": "Language of reports, PR bodies and walkthroughs written for you, e.g. ru or en (ADR-0037).",
+      "default": "ru"
+    }
+  }
 }

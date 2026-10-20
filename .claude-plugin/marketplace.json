@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "agentic-workflow",
+      "name": "aw",
       "source": "./",
       "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project."
     }

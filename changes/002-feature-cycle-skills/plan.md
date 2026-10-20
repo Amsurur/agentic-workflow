@@ -35,7 +35,7 @@ Create: `skills/{spec,plan,implement,verify,archive,start,stop,note}/SKILL.md`, 
 Modify: `.claude-plugin/plugin.json` + `marketplace.json` (name `aw`, `userConfig`), `scripts/check.mjs` (note), `scripts/lib/gates.mjs` + `state.mjs` (namespaced command names), `package.json` (test glob), README, GUIDE.ru, PLUGIN, ROADMAP.
 
 ## Tasks
-- [ ] T1 — ADR-0039 (userConfig) + ADR-0040 (name `aw`); rename plugin + marketplace; add `userConfig` · AC: 002-AC14 · files: .claude-plugin/*.json, docs/adr/0039-user-config.md, docs/adr/0040-plugin-name-aw.md
+- [x] T1 — ADR-0039 (userConfig) + ADR-0040 (name `aw`); rename plugin + marketplace; add `userConfig` · AC: 002-AC14 · files: .claude-plugin/*.json, docs/adr/0039-user-config.md, docs/adr/0040-plugin-name-aw.md
 - [ ] T2 — Static tests for skills and agents (frontmatter, model/effort table, compensates, disable-model-invocation, reviewer tools, implementer without Agent, command names in hook messages exist) · AC: 002-AC12, 002-AC13, 002-AC15 · files: evals/skills/static.test.mjs, package.json
 - [ ] T3 — `check.mjs note` + namespaced command names in gates/state messages · AC: 002-AC11, 002-AC15 · files: scripts/check.mjs, scripts/lib/gates.mjs, scripts/lib/state.mjs, evals/hooks/*.test.mjs
 - [ ] T4 — Agents: spec-reviewer, 4 review lenses, implementer · AC: 002-AC2, 002-AC6, 002-AC8, 002-AC13 · files: agents/*.md
