@@ -77,7 +77,7 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 
 | | |
 |---|---|
-| **Command** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
+| **Command** | `/plugin install aw@agentic-workflow` 🟢 → `/aw:init-project` 🆕 |
 | **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
 | **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.json`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Output** | project skeleton, first commit |
@@ -166,7 +166,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 ### ◆ Gate 2 — spec approval
 
-1. `spec-reviewer` 🆕 (fresh context: sees TZ + spec, not the chat): every AC is testable and unambiguous; every AC
+1. `aw:spec-reviewer` 🟢 (fresh context: sees TZ + spec, not the chat): every AC is testable and unambiguous; every AC
    references an R-ID; no technology in the spec; ACs exist for error / empty / permission states; Must NOT is not
    empty; the delta to specs/ is stated.
 2. You read, fix or ask.

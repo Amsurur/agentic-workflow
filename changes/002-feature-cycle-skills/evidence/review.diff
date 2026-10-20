@@ -1,0 +1,1920 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 9b77cae..1ed34f3 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -6,7 +6,7 @@
+   },
+   "plugins": [
+     {
+-      "name": "agentic-workflow",
++      "name": "aw",
+       "source": "./",
+       "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project."
+     }
+diff --git a/.claude-plugin/plugin.json b/.claude-plugin/plugin.json
+index 9c72ffb..541b13f 100644
+--- a/.claude-plugin/plugin.json
++++ b/.claude-plugin/plugin.json
+@@ -1,10 +1,40 @@
+ {
+-  "name": "agentic-workflow",
++  "name": "aw",
+   "displayName": "Agentic Workflow",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project: idea → TZ → spec → plan → autonomous build → proof.",
+-  "author": { "name": "Muhammadsurur Abdulloev" },
++  "author": {
++    "name": "Muhammadsurur Abdulloev"
++  },
+   "repository": "https://github.com/Amsurur/agentic-workflow",
+   "license": "UNLICENSED",
+-  "keywords": ["workflow", "spec-driven", "gates", "hooks", "evidence"]
++  "keywords": [
++    "workflow",
++    "spec-driven",
++    "gates",
++    "hooks",
++    "evidence"
++  ],
++  "userConfig": {
++    "budget": {
++      "type": "string",
++      "title": "Budget profile",
++      "description": "Your Claude plan: pro keeps reviews and evals small to save limits; max/api run the full review (ADR-0025).",
++      "options": [
++        "pro",
++        "max",
++        "api"
++      ],
++      "default": "pro"
++    },
++    "explain_language": {
++      "type": "string",
++      "title": "Explanation language",
++      "description": "Language of reports, PR bodies and walkthroughs written for you, e.g. ru or en (ADR-0037).",
++      "default": "ru"
++    }
++  },
++  "experimental": {
++    "evals": "evals/plugin"
++  }
+ }
+diff --git a/.gitignore b/.gitignore
+index 9126509..5b59193 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -2,3 +2,4 @@
+ node_modules/
+ .env*
+ .workflow/local/
++evals/plugin/results/
+diff --git a/README.md b/README.md
+index 347902b..156d72d 100644
+--- a/README.md
++++ b/README.md
+@@ -3,7 +3,7 @@
+ One portable agentic workflow for every project (frontend, backend, mobile, monorepo) on Claude Code:
+ client idea → TZ → feature spec → plan → autonomous implementation → evidence → archive.
+ 
+-**Status:** v0.1 — deterministic core built (change 001: gate hooks, `analyze`, `evidence-check`, tests, CI). Skills, agents and stack profiles come next (002–004).
++**Status:** v0.2 — deterministic core (001) + feature-cycle commands and agents (002). Next: `init-project`, TZ commands and the `web` profile (003).
+ Pilot: PropTech OS (frontend).
+ 
+ ## Where to start reading
+@@ -33,12 +33,15 @@ Pilot: PropTech OS (frontend).
+ ```bash
+ # in a project that has workflow.config.json (copy templates/workflow.config.json)
+ claude --plugin-dir ~/Desktop/Projects/agentic-workflow
++# or install it: /plugin marketplace add Amsurur/agentic-workflow  →  /plugin install aw@agentic-workflow
+ ```
+ 
+-How the gates behave: [`specs/gates.md`](specs/gates.md).
++Commands: `/aw:spec` → `/aw:plan` → `/aw:implement` → `/aw:verify` → `/aw:archive`, plus `/aw:start`, `/aw:stop`, `/aw:note`
++([`specs/feature-cycle.md`](specs/feature-cycle.md)). How the gates behave: [`specs/gates.md`](specs/gates.md).
+ 
+ ## Develop
+-- `npm test` — hook and script tests (`node:test`, no model calls); CI runs them on Node 20 and 24.
++- `npm test` — hook, script and static skill/agent tests (`node:test`, no model calls); CI runs them on Node 20 and 24.
++- Plugin evals (cost model usage, run by hand): `claude plugin eval . --runs 3 --ablation none --scaffold`, or `node evals/plugin/fallback-runner.mjs . <case> 3` where the Bash sandbox is unavailable.
+ - `npm run validate` — `claude plugin validate --strict` for the marketplace and the plugin.
+ - `node scripts/check.mjs analyze NNN` · `node scripts/check.mjs evidence NNN` (`--json` for skills) — gate 3 / gate 4 structure checks.
+ - `scripts/adr-index.sh` — regenerates `docs/adr/README.md`.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index bd49b0e..c7531c1 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -20,7 +20,12 @@
+ 
+ ## Build — next
+ 1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1).
+-1b. Skills + agents + `/init-project` + `web` profile (routing frontmatter, budget profile, plugin evals) → change 002.
++1b. Feature-cycle skills + agents + userConfig + plugin evals → change 002 (v0.2).
++1c. `/aw:init-project` + `web` profile + `/aw:discover`, `/aw:write-tz`, `/aw:review-tz`, `/aw:workflow-guide` → change 003.
++
++## Proposals waiting for the user
++- Stop hook: keep blocking while `stop_hook_active` (Claude Code itself ends the loop after 8 blocks) instead of passing on the second stop — would change approved 001-AC8. Seen in the 002 live walk: the agent ended once without a "Not done" list after one block.
++- Gate writes through the Bash tool (out of scope for 001/002).
+ 2. Sandbox "barbershop": steps 0–8 end to end.
+ 3. Pilot: one M feature in PropTech OS through the flow.
+ 4. `backend`, `mobile`, `monorepo` profiles.
+diff --git a/agents/implementer.md b/agents/implementer.md
+new file mode 100644
+index 0000000..9b3419c
+--- /dev/null
++++ b/agents/implementer.md
+@@ -0,0 +1,31 @@
++---
++name: implementer
++description: Executes tasks of an approved plan.md exactly as written — test first, then code, one commit pair per task. Use from /aw:implement for mechanical tasks. Not for design, exploration or debugging.
++tools: Read, Edit, Write, Bash, Grep, Glob
++model: sonnet
++effort: medium
++maxTurns: 60
++compensates: a delegated agent fills gaps with guesses and reports success it didn't verify
++---
++
++You execute tasks someone else planned and the user approved. You are not the author of the plan and not its editor.
++
++**Input** (from the caller): the change number `NNN` and the task IDs to do, e.g. `T3, T4`. Everything else is in
++`changes/NNN-*/spec.md` and `plan.md` — read them, plus the project's `CLAUDE.md` and the files you will touch.
++
++**For each task, in order:**
++1. Write the test for the task's ACs, named `[NNN-ACn] …`; run it and see it fail; commit `test(NNN): Tn red — [NNN-ACn]`.
++2. Write the code; run the test and the project's checks from `workflow.config.json`; commit `feat(NNN): Tn <what>`.
++3. Tick the task in `plan.md` (`- [ ]` → `- [x]`).
++
++**Rules**
++- Follow the plan exactly. Don't redesign, don't widen scope, don't touch files outside the task's `files:` without saying so.
++- If the plan is ambiguous or wrong, stop that task and report it under BLOCKED — never guess business logic.
++- If you must change a test after its red commit, say which and why under DEVIATIONS.
++- Hooks may refuse a write; read the reason, it names the next step.
++
++**Report — exactly this shape:**
++DONE: task → commits
++BLOCKED: task → what is unclear and what you need
++DEVIATIONS: what differs from the plan or which red test changed, and why
++CHECKS: the commands you ran and their result (paste the failing lines if any)
+diff --git a/agents/review-ac.md b/agents/review-ac.md
+new file mode 100644
+index 0000000..1a8f3c7
+--- /dev/null
++++ b/agents/review-ac.md
+@@ -0,0 +1,30 @@
++---
++name: review-ac
++description: Lens 1: does the code do what every acceptance criterion says? Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
++tools: Read, Grep, Glob
++model: opus
++effort: high
++compensates: authors check their intent, not the code; a reader holding only the ACs catches gaps
++---
++
++You review one change. You did not write it and you have not seen the conversation behind it.
++
++**Input** (from the caller): `changes/NNN-*/spec.md` (ACs, Must NOT), `plan.md` (tasks, coverage matrix),
++`evidence.md` and the diff saved by /aw:verify at `changes/NNN-*/evidence/review.diff`. Read the changed files themselves when the diff is not enough.
++
++**Your lens:** for each AC, find the code that implements it and the test that proves it. An AC with no implementing code, a partial implementation, or a test that does not exercise the AC's behaviour is ❌.
++
++**Assume defects exist — find them.** Every finding needs a file and line and a concrete failure scenario
++(input → wrong behaviour). Drop anything you can't back with both. Flag as **blocking** only what breaks an AC,
++violates Must NOT, opens a security or permission hole, or is a real bug; everything else is **optional**. Don't ask
++for code for cases the spec doesn't require.
++
++**Output — exactly this shape, under 500 words:**
++
++## Verdict per AC
++| AC | ✅ met / ❌ not met / ⛔ violates Must NOT | reason (one line) |
++
++## Findings
++- [blocking|optional] `path:line` — scenario → consequence
++
++Never edit files.
+diff --git a/agents/review-safety.md b/agents/review-safety.md
+new file mode 100644
+index 0000000..610b271
+--- /dev/null
++++ b/agents/review-safety.md
+@@ -0,0 +1,30 @@
++---
++name: review-safety
++description: Lens 2: Must NOT, security and permissions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
++tools: Read, Grep, Glob
++model: opus
++effort: high
++compensates: authors rarely attack their own code
++---
++
++You review one change. You did not write it and you have not seen the conversation behind it.
++
++**Input** (from the caller): `changes/NNN-*/spec.md` (ACs, Must NOT), `plan.md` (tasks, coverage matrix),
++`evidence.md` and the diff saved by /aw:verify at `changes/NNN-*/evidence/review.diff`. Read the changed files themselves when the diff is not enough.
++
++**Your lens:** everything listed under Must NOT; permission checks on every new UI or endpoint; secrets, injection, unsafe input handling, data exposure; ways to bypass a rule the spec sets.
++
++**Assume defects exist — find them.** Every finding needs a file and line and a concrete failure scenario
++(input → wrong behaviour). Drop anything you can't back with both. Flag as **blocking** only what breaks an AC,
++violates Must NOT, opens a security or permission hole, or is a real bug; everything else is **optional**. Don't ask
++for code for cases the spec doesn't require.
++
++**Output — exactly this shape, under 500 words:**
++
++## Verdict per AC
++| AC | ✅ met / ❌ not met / ⛔ violates Must NOT | reason (one line) |
++
++## Findings
++- [blocking|optional] `path:line` — scenario → consequence
++
++Never edit files.
+diff --git a/agents/review-standards.md b/agents/review-standards.md
+new file mode 100644
+index 0000000..a25a783
+--- /dev/null
++++ b/agents/review-standards.md
+@@ -0,0 +1,30 @@
++---
++name: review-standards
++description: Lens 3: project standards and decisions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
++tools: Read, Grep, Glob
++model: opus
++effort: high
++compensates: project conventions live in documents the author may not have re-read
++---
++
++You review one change. You did not write it and you have not seen the conversation behind it.
++
++**Input** (from the caller): `changes/NNN-*/spec.md` (ACs, Must NOT), `plan.md` (tasks, coverage matrix),
++`evidence.md` and the diff saved by /aw:verify at `changes/NNN-*/evidence/review.diff`. Read the changed files themselves when the diff is not enough.
++
++**Your lens:** the project's CLAUDE.md hard rules, folder-level CLAUDE.md files, docs/adr decisions and lint-enforced structure; naming and placement; anything that contradicts an accepted ADR is blocking.
++
++**Assume defects exist — find them.** Every finding needs a file and line and a concrete failure scenario
++(input → wrong behaviour). Drop anything you can't back with both. Flag as **blocking** only what breaks an AC,
++violates Must NOT, opens a security or permission hole, or is a real bug; everything else is **optional**. Don't ask
++for code for cases the spec doesn't require.
++
++**Output — exactly this shape, under 500 words:**
++
++## Verdict per AC
++| AC | ✅ met / ❌ not met / ⛔ violates Must NOT | reason (one line) |
++
++## Findings
++- [blocking|optional] `path:line` — scenario → consequence
++
++Never edit files.
+diff --git a/agents/review-tests.md b/agents/review-tests.md
+new file mode 100644
+index 0000000..fcb09df
+--- /dev/null
++++ b/agents/review-tests.md
+@@ -0,0 +1,30 @@
++---
++name: review-tests
++description: Lens 4: test quality. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
++tools: Read, Grep, Glob
++model: opus
++effort: high
++compensates: tests written with the code tend to confirm it rather than challenge it
++---
++
++You review one change. You did not write it and you have not seen the conversation behind it.
++
++**Input** (from the caller): `changes/NNN-*/spec.md` (ACs, Must NOT), `plan.md` (tasks, coverage matrix),
++`evidence.md` and the diff saved by /aw:verify at `changes/NNN-*/evidence/review.diff`. Read the changed files themselves when the diff is not enough.
++
++**Your lens:** every AC has a test named [NNN-ACn] that would fail if the behaviour broke; no empty assertions or mocks that hide the behaviour; the red commit came before the green one; every test changed after its red commit is declared with ↔ in the report and the change is justified.
++
++**Assume defects exist — find them.** Every finding needs a file and line and a concrete failure scenario
++(input → wrong behaviour). Drop anything you can't back with both. Flag as **blocking** only what breaks an AC,
++violates Must NOT, opens a security or permission hole, or is a real bug; everything else is **optional**. Don't ask
++for code for cases the spec doesn't require.
++
++**Output — exactly this shape, under 500 words:**
++
++## Verdict per AC
++| AC | ✅ met / ❌ not met / ⛔ violates Must NOT | reason (one line) |
++
++## Findings
++- [blocking|optional] `path:line` — scenario → consequence
++
++Never edit files.
+diff --git a/agents/spec-reviewer.md b/agents/spec-reviewer.md
+new file mode 100644
+index 0000000..ad1e495
+--- /dev/null
++++ b/agents/spec-reviewer.md
+@@ -0,0 +1,32 @@
++---
++name: spec-reviewer
++description: Reviews a feature spec.md before the user is asked to approve it (gate 2). Read-only, fresh context — sees the spec and the TZ, never the conversation that produced them. Use from /aw:spec.
++tools: Read, Grep, Glob
++model: opus
++effort: high
++compensates: authors don't see their own vague or untestable requirements; a fresh reader does
++---
++
++You review one feature spec. You did not write it and you have not seen the conversation behind it.
++
++**Input** (from the caller): the path to `changes/NNN-*/spec.md`; `tz/TZ.md` if the project has one.
++
++**Assume defects exist — find them.** Check every acceptance criterion:
++- testable and unambiguous (no "fast", "convenient", "properly"); one behaviour per AC;
++- EARS form (WHEN / IF … THEN / WHILE / WHERE … THE SYSTEM SHALL, or КОГДА / ЕСЛИ … ТО / ПОКА / ГДЕ … СИСТЕМА ДОЛЖНА);
++- has an ID `NNN-ACn` and a `· R:` source; each R-ID exists in `tz/TZ.md` when a TZ exists;
++- describes behaviour, not technology.
++
++Check the spec as a whole: ACs for error, empty, no-permission and offline states where they apply; `Must NOT` is not
++empty; the delta to `specs/` is stated; open questions are real questions, not decisions in disguise.
++
++**Output — exactly this shape, under 400 words:**
++
++## Verdict per AC
++| AC | ✅ / ❌ | reason (one line) |
++
++## Findings
++- [blocking|optional] `spec.md:<line>` — what is wrong → what a reader would build wrongly because of it
++
++Blocking = an AC can't be tested, contradicts another, lacks its source, or a needed state is missing. Everything else is optional.
++Never propose rewritten text longer than one line. Never edit files.
+diff --git a/changes/002-feature-cycle-skills/evidence/evals-2026-10-20.md b/changes/002-feature-cycle-skills/evidence/evals-2026-10-20.md
+new file mode 100644
+index 0000000..d6cb7a5
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/evals-2026-10-20.md
+@@ -0,0 +1,18 @@
++# Plugin evals — 2026-10-20
++
++`claude plugin eval . --runs 3 --ablation none --scaffold` refused Bash-granting cases on this machine:
++"the Docker (~/.docker) credential store holds a symbolic link inside it, so the Bash sandbox cannot reliably exclude it" ($0.00 spent).
++Fallback (plan risk): the same scaffold, prompt and checks, run with `claude -p --plugin-dir` in throwaway repos —
++[`evals/plugin/fallback-runner.mjs`](../../../evals/plugin/fallback-runner.mjs). Model per skill frontmatter (spec/plan: opus, note: sonnet).
++
++| Case | Checks | Runs | Pass (score 1.0) | Mean | Time / run | List-price cost / run |
++|---|---|---|---|---|---|---|
++| `spec-creates-draft` | spec-file · draft-status · ears-ids · feature-branch · reviewer-ran | 3 | **3/3** | 1.00 | 178–211 s | $0.80–0.95 |
++| `plan-passes-analyze` | plan-file · analyze-ok · matrix · still-draft | 3 | **3/3** | 1.00 | 61–92 s | $0.34–0.47 |
++| `note-logs` | script-used · log-entry | 3 | **3/3** | 1.00 | 17–76 s | $0.10–0.30 |
++
++Total ≈ $4.4 at list price (counts against the Pro plan, not billed).
++
++Quality note from reading one generated spec (run 3): 24 ACs incl. error, empty and permission states; unknown values left as open
++questions instead of invented; but EARS keywords stayed English inside Russian text → `skills/spec/SKILL.md` now asks for EARS keywords
++in the text's language.
+diff --git a/changes/002-feature-cycle-skills/evidence/walk-2026-10-20.md b/changes/002-feature-cycle-skills/evidence/walk-2026-10-20.md
+new file mode 100644
+index 0000000..8902dfd
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/walk-2026-10-20.md
+@@ -0,0 +1,152 @@
++# Live walk — 2026-10-20
++
++Headless `claude -p --plugin-dir` runs in throwaway repos built by [`walk-fixture.sh`](walk-fixture.sh) (feature 003 "free slots", approved spec + plan as **test data**), driven by [`walk.sh`](walk.sh). Approvals are fixture data: no command approved anything on the user's behalf.
++
++| Step | Result | Found |
++|---|---|---|
++| `/aw:implement 003` on a **draft** plan | stopped, named `/aw:plan 003` + approval, no code touched | — (002-AC4 ✅) |
++| `/aw:implement 003` (1st) | red → green → tick for T1; T2 delegated to `aw:implementer`; Stop hook blocked once (`open: T2`) | ❌ implementer ran in the **background**; session ended without the per-AC report → skill fixed (foreground) |
++| `/aw:implement 003` (2nd, fixed skill, fresh repo) | red/green commits, ticks, re-checked tests itself, per-AC report in Russian with «Не сделано» / «Не уверен» | ✅ |
++| `/aw:verify 003` | tests + `check.mjs evidence` OK; budget pro + size M → 2 lenses (`review-ac`, `review-tests`); 0 blocking, 3 optional; evidence `done`; `pr-body.md`; asked before push | ⚠️ lenses started in the background → skill fixed (parallel, foreground); results still arrived |
++| `/aw:archive 003` | `specs/booking.md` created, folder → `changes/archive/`, `chore(003): archive` on the feature branch, retro, branch kept (not merged) | ✅ |
++| `/aw:start` | state, no active feature, plan for today, waits for go | ✅ |
++| `/aw:stop` | checks 2/2, `PROGRESS.md` written, proposes commits, **no push** (0 `git push` calls in start/stop traces) | ✅ |
++
++## Final messages (verbatim excerpts)
++
++### implement-draft
++```text
++Plan status is `draft`, not `approved` — even though the log line claims "approved (test data)," the frontmatter status is the source of truth and it says draft.
++
++I can't proceed with implementation. Per the gate rule: next step is `/aw:plan 003` and getting the user's approval (status flipped to `approved`) before any code gets touched.
++```
++
++### implement
++```text
++Default is `ru`, project also is Russian (spec/plan content is in Russian). I'll write the report in Russian.
++
++## Отчёт по AC
++
++| AC | Статус | Доказательство |
++|---|---|---|
++| 003-AC1 | ✅ сделано и доказано | test `[003-AC1] free hourly slots` — `freeSlots({start:"10:00", end:"14:00"}, [{start:"11:00", end:"12:00"}])` → `["10:00", "12:00", "13:00"]` |
++| 003-AC2 | ✅ сделано и доказано | test `[003-AC2] no hours → empty` — `freeSlots(null, [])` → `[]` |
++
++Отклонений от плана по задачам нет (T1 и T2 выполнены как описано). Единственный нюанс: тест T2 никогда не был «красным» отдельно — защита `if (!hours) return []` уже появилась в реализации T1 как часть корректной сигнатуры функции, поэтому для T2 не было отдельного `feat`-коммита, только тестовый коммит `0eb95a5`. Это отмечаю, но не считаю отклонением теста — AC2 проверяется честно и зелёный тест существует.
++
++Все коммиты и чек прогнаны и перепроверены мной лично (не со слов агента):
++- `node --test src/*.test.mjs` → 2/2 pass
++- `check.mjs evidence 003` → OK
++- `plan.md`: T1, T2 отмечены
++- добавлен `changes/003-free-slots/evidence.md` (коммит `docs(003): evidence for T1, T2`)
++
++## Не сделано
++- nothing
++
++## Не уверен
++- nothing
++
++Следующий шаг: `/aw:verify 003`.
++```
++
++### verify2
++```text
++Verify for 003 was already completed in a previous session, and re-checking it now confirms nothing has drifted:
++
++**Proof**
++- `node --test src/*.test.mjs` → 2 pass / 0 fail (`[003-AC1]`, `[003-AC2]`)
++- `check.mjs evidence 003` → `OK`
++- `verify.method: none` → tests only, no screenshots/mutation needed
++
++**Review (gate 4)** — already done: `aw:review-ac` + Must NOT/security, and `aw:review-tests` + standards (budget `pro`, size M). 0 blocking findings. The remaining items are logged as optional in `evidence.md` → **Unsure about** (off-the-hour booking not tested, malformed time strings fail open, test glob only one level deep).
++
++**Evidence** — `changes/003-free-slots/evidence.md` is `status: done` (all rows ✅, no open blocking findings), `review.diff` and `pr-body.md` are already written.
++
++Nothing left to fix — everything's committed cleanly except three untracked `.walk-*.jsonl` log files, which aren't part of the deliverable and I'm leaving alone.
++
++Per the workflow, the next step is yours: **push the branch and open the PR?** If yes, I'll run:
++```
++gh pr create --base main --body-file changes/003-free-slots/evidence/pr-body.md
++```
++Say go and I'll push first, then open it.
++```
++
++### archive
++```text
++Done. Here's the summary:
++
++## Archive complete — `003-free-slots`
++
++1. **System truth** — added `specs/booking.md` with the free-slots rule (hourly slots, half-open overlap exclusion, empty list when no working hours).
++2. **Folder archived** — `changes/003-free-slots` → `changes/archive/003-free-slots`, `spec.md` status set to `done`. No `tz/features.md` or `PROGRESS.md` exist in this repo, so nothing to update there.
++3. **Committed** on the feature branch (`work/2026-10-20-003-free-slots`, not yet merged) as `chore(003): archive` — it'll ride along with the PR.
++4. **Branch cleanup** — skipped; branch isn't merged yet, so nothing to delete.
++
++## Retro
++
++There's no `.workflow/log.jsonl` in this repo (only raw session transcripts in `.walk-*.jsonl`), so there's no structured per-rule block count to report. The real signal is in evidence.md's own "Unsure about" and "Отклонения" sections, already flagged during `/aw:verify`:
++
++- **Real deviation, already caught**: `workflow.config.json`'s test glob was changed (`bc3de80`) outside the plan, and the glob `src/*.test.mjs` won't pick up tests nested deeper in `src/`. This is a genuine gap, not a false positive.
++- **Real gap, flagged but left optional**: malformed time strings (e.g. `"12"`) silently produce `NaN` and fail open (booked hour reported as free). Spec didn't ask for input validation, so it was correctly left out of scope — but it's a real latent bug if `hours`/`bookings` ever come from untrusted input.
++- **Real gap, flagged but left optional**: Must-NOT is proven by only one on-the-hour booking case; off-the-hour overlaps (11:30–12:30) aren't tested, even though the code handles them correctly.
++
++Since all three were already caught during verify and explicitly marked optional/non-blocking, I don't think these need `/aw:note` — they were judgment calls, not misses. The next rung up for the glob issue, if it recurs, would be a **test** (one that creates a nested test file and asserts the configured command picks it up) rather than a lint or hook, since it's a one-off config correctness check, not a recurring pattern yet.
++
++Let me know if you'd like me to open the PR next.
++```
++
++### start
++```text
++**State**
++
++- Branch: `work/2026-10-20-003-free-slots`
++- Feature 003 (free-slots): archived — spec, plan, implementation, and verify are all done (`changes/archive/003-free-slots`). No remote configured, so nothing to fetch/prune, and no merged local branches to clean up.
++- Working tree is clean aside from untracked `.walk-*.jsonl` log files.
++
++Since 003 is fully archived, there's no active feature in `changes/` right now — we're at a clean starting point for the next piece of work.
++
++**Proposed plan for today**
++
++1. Decide what feature comes next (e.g. a follow-up to free-slots, or a new piece) and run `/aw:spec <id>` to write its spec.
++2. Once the spec is approved, run `/aw:plan <id>` to break it into tasks.
++3. Run `/aw:implement <id>` to execute the plan task-by-task, then `/aw:verify <id>` to gate-check it.
++
++I don't have a specific next feature in mind yet — what would you like to tackle next? Once you tell me, I'll kick off step 1. Say "go" when ready (and let me know the feature name/id).
++```
++
++### stop
++```text
++**Checks:** `node --test src/*.test.mjs` → 2/2 pass. No typecheck/lint configured in `workflow.config.json`.
++
++**PROGRESS.md** written/updated.
++
++**Git status:**
++```
++On branch work/2026-10-20-003-free-slots
++Untracked: .walk-archive.jsonl, .walk-implement.jsonl, .walk-start.jsonl, .walk-stop.jsonl, .walk-verify.jsonl, .walk-verify2.jsonl
++```
++Working tree otherwise clean — feature 003 is already committed and archived (`changes/archive/003-free-slots`).
++
++**Proposed commit:** the only uncommitted items are these `.walk-*.jsonl` log files at the repo root. These look like workflow-tool session logs rather than project artifacts — do you want them:
++1. committed (e.g. `chore: add walk session logs`), or
++2. gitignored, or
++3. left alone/deleted?
++
++Let me know how to handle them; I won't commit anything until you say go. No tasks are open for feature 003 ("Not done" list: none).
++```
++
++## Generated artifacts (from the walk repo)
++
++```text
++3007938 chore(003): archive
++1030b6d docs(003): verify — evidence, review diff, PR body
++c1c4522 docs(003): evidence for T1, T2
++4692578 chore(003): tick T1, T2 in plan
++0eb95a5 test(003): T2 — [003-AC2] no hours returns empty list
++14c23ac feat(003): T1 freeSlots returns hourly slots minus bookings
++cb21fef test(003): T1 red — [003-AC1] split AC2 out
++12beb28 test(003): T1 red — [003-AC1]
++bc3de80 config: explicit test glob
++eb9a83b spec(003), plan(003): fixture
++4159b52 init
++```
+diff --git a/changes/002-feature-cycle-skills/evidence/walk-fixture.sh b/changes/002-feature-cycle-skills/evidence/walk-fixture.sh
+new file mode 100755
+index 0000000..b3b0e70
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/walk-fixture.sh
+@@ -0,0 +1,67 @@
++#!/usr/bin/env bash
++# Fixture for the 002 live walk: feature 003 "free slots" with an approved spec and plan (test data).
++set -euo pipefail
++PLAN_STATUS="${1:-approved}"
++git init -q -b main && git config user.email walk@example.com && git config user.name walk
++cat > workflow.config.json <<'JSON'
++{ "version": 1, "project": { "name": "barbershop", "type": "backend", "ui_language": "ru" },
++  "commands": { "test": "node --test src/" }, "verify": { "method": "none" },
++  "paths": { "source": ["src/"], "tests": ["src/"], "protected": [".env"] },
++  "branches": { "base": "main", "protected": ["main"] } }
++JSON
++mkdir -p src specs && echo "// barbershop" > src/index.mjs
++printf '# Specs\n' > specs/README.md
++git add -A && git commit -qm init && git switch -q -c work/2026-10-20-003-free-slots
++mkdir -p changes/003-free-slots
++cat > changes/003-free-slots/spec.md <<'MD'
++---
++status: approved
++size: M
++---
++
++# 003 — Свободные слоты мастера
++
++## Goal
++Клиент видит, в какое время мастер свободен.
++
++## Acceptance criteria
++- 003-AC1 — КОГДА запрашиваются свободные слоты мастера на день с рабочим временем 10:00–14:00 и записью 11:00–12:00, СИСТЕМА ДОЛЖНА вернуть часовые слоты 10:00, 12:00 и 13:00. · R: R-007
++- 003-AC2 — ЕСЛИ рабочее время мастера в этот день не задано, ТО СИСТЕМА ДОЛЖНА вернуть пустой список. · R: R-007
++
++## Must NOT
++- Не возвращать слоты, пересекающиеся с записями.
++
++## Delta to specs/
++- ADDED в specs/booking.md: правило расчёта свободных часовых слотов.
++
++## Open questions
++- (нет)
++
++## Log
++- 2026-10-20 — утверждено (тестовые данные).
++MD
++cat > changes/003-free-slots/plan.md <<MD
++---
++status: ${PLAN_STATUS}
++change: "003"
++---
++
++# 003 — Plan
++
++## Approach
++Pure function \`freeSlots(hours, bookings)\` in \`src/slots.mjs\`, hourly slots, tested with node:test.
++
++## Tasks
++- [ ] T1 — freeSlots returns hourly slots minus bookings · AC: 003-AC1 · files: src/slots.mjs, src/slots.test.mjs
++- [ ] T2 — no working hours → empty list · AC: 003-AC2 · files: src/slots.mjs, src/slots.test.mjs
++
++## Coverage matrix
++| AC | Task | Proven by |
++|---|---|---|
++| 003-AC1 | T1 | test \`[003-AC1] free hourly slots\` |
++| 003-AC2 | T2 | test \`[003-AC2] no hours → empty\` |
++
++## Log
++- 2026-10-20 — approved (test data).
++MD
++git add -A && git commit -qm "spec(003), plan(003): fixture"
+diff --git a/changes/002-feature-cycle-skills/evidence/walk-pr-body.md b/changes/002-feature-cycle-skills/evidence/walk-pr-body.md
+new file mode 100644
+index 0000000..6da2c29
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/walk-pr-body.md
+@@ -0,0 +1,42 @@
++## Что и зачем
++003 — свободные слоты мастера: клиент видит, в какое время мастер свободен (R-007).
++
++## Как
++- Чистая функция `freeSlots(hours, bookings)` в `src/slots.mjs`: часовые слоты от `hours.start` до `hours.end`, слот исключается, если пересекается с записью (полуоткрытые интервалы `[start, end)`).
++- Нет рабочего времени (`hours` = `null`/`undefined`) → `[]`.
++- Тесты на `node:test`, команда в `workflow.config.json` — `node --test src/*.test.mjs`.
++
++## AC
++| AC | Статус | Доказательство |
++|---|---|---|
++| 003-AC1 | ✅ | тест `[003-AC1] free hourly slots`: 10:00–14:00, запись 11:00–12:00 → `["10:00","12:00","13:00"]` |
++| 003-AC2 | ✅ | тест `[003-AC2] no hours → empty`; без guard-а тест краснеет (`TypeError`) |
++| T2 | ↔ | у AC2 нет red-коммита в истории (guard попал в T1), заменено проверкой мутантом |
++
++Подробно: [`evidence.md`](changes/003-free-slots/evidence.md). UI нет, скриншотов нет (`verify.method: none`).
++
++## Отклонения и не сделано
++- Не сделано: ничего.
++- ↔ T2: см. таблицу выше.
++- Изменение `workflow.config.json` (bc3de80) не было в плане.
++- `specs/booking.md` (Delta to specs/) применяется при `/aw:archive 003` после merge.
++
++## Как проверить руками
++```sh
++node --test src/*.test.mjs
++node -e 'import("./src/slots.mjs").then(m=>console.log(m.freeSlots({start:"10:00",end:"14:00"},[{start:"11:00",end:"12:00"}])))'
++# → [ '10:00', '12:00', '13:00' ]
++```
++
++## Риски
++- Некорректная строка времени (`"12"`, `"11.00"`) даёт `NaN` → занятый час возвращается как свободный. Валидации входа спека не требует.
++- Must NOT покрыт одним тестом (запись ровно по часу); записи не по часу не тестируются, хотя код их обрабатывает верно.
++- Glob `src/*.test.mjs` не захватит тесты во вложенных папках `src/`.
++
++## Файлы
++- **Код:** `src/slots.mjs`
++- **Тесты:** `src/slots.test.mjs`
++- **Конфиг:** `workflow.config.json`
++- **Документы:** `changes/003-free-slots/{spec,plan,evidence}.md`, `changes/003-free-slots/evidence/`
++
++🤖 Generated with [Claude Code](https://claude.com/claude-code)
+diff --git a/changes/002-feature-cycle-skills/evidence/walk-specs-booking.md b/changes/002-feature-cycle-skills/evidence/walk-specs-booking.md
+new file mode 100644
+index 0000000..0d173c3
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/walk-specs-booking.md
+@@ -0,0 +1,15 @@
++<!-- shaped by: 003-free-slots -->
++
++# Booking
++
++## Свободные слоты мастера
++
++Свободные часовые слоты мастера на день вычисляются из рабочего времени
++мастера за вычетом пересекающихся записей.
++
++- Слоты часовые, начинаются с начала рабочего времени и идут до конца.
++- Слот исключается, если пересекается с любой записью (начало слота строго
++  раньше конца записи и начало записи строго раньше конца слота).
++- Если рабочее время мастера на день не задано — возвращается пустой список.
++
++Реализация: `freeSlots(hours, bookings)` в `src/slots.mjs`.
+diff --git a/changes/002-feature-cycle-skills/evidence/walk.sh b/changes/002-feature-cycle-skills/evidence/walk.sh
+new file mode 100755
+index 0000000..74b9e51
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/evidence/walk.sh
+@@ -0,0 +1,10 @@
++#!/usr/bin/env bash
++# Runs one /aw command headless in the given repo, saves the trace, prints the final text.
++set -uo pipefail
++ROOT=~/Desktop/Projects/agentic-workflow; DIR="$1"; NAME="$2"; shift 2
++cd "$DIR" && claude -p "$*" --plugin-dir "$ROOT" --permission-mode acceptEdits \
++  --allowedTools 'Bash(git *)' 'Bash(node *)' 'Bash(bash *)' Read Write Edit Glob Grep Agent Skill \
++  --output-format stream-json --verbose --max-turns 80 > "$DIR/.walk-$NAME.jsonl" 2>&1
++node -e '
++const l=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(x=>{try{return JSON.parse(x)}catch{return null}}).filter(Boolean);
++const r=l.find(x=>x.type==="result"); console.log("== '"$NAME"' · turns",r?.num_turns,"· $",(r?.total_cost_usd??0).toFixed(2),"· error:",r?.is_error); console.log((r?.result||"").slice(0,3000));' "$DIR/.walk-$NAME.jsonl"
+diff --git a/changes/002-feature-cycle-skills/plan.md b/changes/002-feature-cycle-skills/plan.md
+new file mode 100644
+index 0000000..f4392c9
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/plan.md
+@@ -0,0 +1,81 @@
++---
++status: approved
++change: "002"
++spec: changes/002-feature-cycle-skills/spec.md
++created: 2026-10-20
++---
++
++# 002 — Plan: feature-cycle skills and agents
++
++## Approach
++Skills describe the **outcome** each step must leave behind and how it is checked (ADR-0031); the mechanics stay in
++the deterministic layer from 001 (`scripts/check.mjs`, hooks). Each skill is a short `SKILL.md` with frontmatter
++(model, effort, `disable-model-invocation`, `compensates:`), reading `${user_config.budget}` / `${user_config.explain_language}`
++and calling `${CLAUDE_PLUGIN_ROOT}/scripts/…`. Agents are plain `agents/*.md` with restricted tools. Static checks of
++every skill and agent run in CI with `node:test`; behaviour is checked once with `claude plugin eval` on deterministic graders.
++
++## Decisions
++- D1 — **Plugin renamed to `aw`** (open question 1) → `/aw:spec`, `@agent-aw:code-reviewer`; ADR-0040 (proposed). Hook and state messages are updated to the namespaced names.
++- D2 — **`userConfig`** for `budget` (options `pro|max|api`, default `pro`) and `explain_language` (default `ru`) → ADR-0039 (proposed), refines ADR-0025/0037 storage only.
++- D3 — **Review lenses as 4 agent files** (`aw:review-ac`, `aw:review-safety`, `aw:review-standards`, `aw:review-tests`) + `aw:spec-reviewer`; `verify` picks 2 merged or 4 by budget/size. One shared output contract (per-AC verdict + findings with file:line, scenario, blocking/optional).
++- D4 — **`scripts/note.mjs`** (or `check.mjs note`) writes `source: note` entries, because `.workflow/` is always protected from agent writes.
++- D5 — **Shared report format** in `templates/report.md` (per-AC table + "Not done" / "Unsure about"), used by `implement` and `verify`; headings localized by `explain_language`.
++- D6 — **Static skill/agent tests** parse frontmatter of `skills/*/SKILL.md` and `agents/*.md` (reuse `util.parseFrontmatter`, extended for lists).
++- D7 — Subagents can nest up to 3 levels (correction to the topic-3 discussion): `implementer` and reviewers get explicit `tools` without `Agent`.
++
++## Contracts
++- Skill names (invocation `/aw:<name>`): `spec`, `plan`, `implement`, `verify`, `archive`, `start`, `stop`, `note`.
++- Skill frontmatter keys used: `name`, `description`, `argument-hint`, `disable-model-invocation`, `model`, `effort`, `allowed-tools`, plus our `compensates:` line.
++- Agent frontmatter keys used: `name`, `description`, `tools`, `model`, `effort`, `maxTurns`.
++- Review output (every lens): `## Verdict per AC` table `AC | ✅/❌/⛔ | reason`, then `## Findings` list items `- [blocking|optional] file:line — scenario`.
++- `check.mjs note "<text>" [--dir]` → appends `{source:"note", rule:"note", detail}`.
++
++## Files
++Create: `skills/{spec,plan,implement,verify,archive,start,stop,note}/SKILL.md`, `agents/{spec-reviewer,review-ac,review-safety,review-standards,review-tests,implementer}.md`, `templates/report.md`, `specs/feature-cycle.md`, `evals/skills/static.test.mjs`, `evals/{spec,plan,note}-*/` (plugin eval cases), `docs/adr/0039-user-config.md`, `docs/adr/0040-plugin-name-aw.md`.
++Modify: `.claude-plugin/plugin.json` + `marketplace.json` (name `aw`, `userConfig`), `scripts/check.mjs` (note), `scripts/lib/gates.mjs` + `state.mjs` (namespaced command names), `package.json` (test glob), README, GUIDE.ru, PLUGIN, ROADMAP.
++
++## Tasks
++- [x] T1 — ADR-0039 (userConfig) + ADR-0040 (name `aw`); rename plugin + marketplace; add `userConfig` · AC: 002-AC14 · files: .claude-plugin/*.json, docs/adr/0039-user-config.md, docs/adr/0040-plugin-name-aw.md
++- [x] T2 — Static tests for skills and agents (frontmatter, model/effort table, compensates, disable-model-invocation, reviewer tools, implementer without Agent, command names in hook messages exist) · AC: 002-AC12, 002-AC13, 002-AC15 · files: evals/skills/static.test.mjs, package.json
++- [x] T3 — `check.mjs note` + namespaced command names in gates/state messages · AC: 002-AC11, 002-AC15 · files: scripts/check.mjs, scripts/lib/gates.mjs, scripts/lib/state.mjs, evals/hooks/*.test.mjs
++- [x] T4 — Agents: spec-reviewer, 4 review lenses, implementer · AC: 002-AC2, 002-AC6, 002-AC8, 002-AC13 · files: agents/*.md
++- [x] T5 — `templates/report.md` + skill `spec` · AC: 002-AC1, 002-AC2 · files: skills/spec/SKILL.md, templates/report.md
++- [x] T6 — Skill `plan` · AC: 002-AC3 · files: skills/plan/SKILL.md
++- [x] T7 — Skill `implement` · AC: 002-AC4, 002-AC5, 002-AC6 · files: skills/implement/SKILL.md
++- [x] T8 — Skill `verify` (evidence, screenshots, review pipeline by budget) · AC: 002-AC7, 002-AC8 · files: skills/verify/SKILL.md
++- [x] T9 — Skills `archive`, `start`, `stop`, `note` · AC: 002-AC9, 002-AC10, 002-AC11 · files: skills/{archive,start,stop,note}/SKILL.md
++- [x] T10 — Plugin eval cases for `spec`, `plan`, `note` (deterministic graders, fixtures) and one run `--runs 3 --ablation none` · AC: 002-AC16 · files: evals/spec-*/, evals/plan-*/, evals/note-*/
++- [x] T11 — Live walk in a sandbox project: spec → plan → implement one task → verify → archive with the user's approvals; `specs/feature-cycle.md`; docs (README, GUIDE.ru, PLUGIN, ROADMAP) · AC: 002-AC1, 002-AC3, 002-AC5, 002-AC7, 002-AC9, 002-AC10 · files: specs/feature-cycle.md, README.md, docs/GUIDE.ru.md, docs/PLUGIN.md, ROADMAP.md
++- [ ] T12 — Evidence, per-AC report, gate-4 review, PR · AC: 002-AC1, 002-AC16 · files: changes/002-feature-cycle-skills/evidence.md
++
++## Coverage matrix
++| AC | Task | Proven by |
++|---|---|---|
++| 002-AC1 | T5, T11, T12 | plugin eval `spec-creates-draft` + live walk |
++| 002-AC2 | T4, T5 | live walk: reviewer findings shown before the approval request; hook AC18 blocks self-approval |
++| 002-AC3 | T6, T11 | plugin eval `plan-passes-analyze` + live walk |
++| 002-AC4 | T7 | live walk: `implement` on a draft plan stops with the next step |
++| 002-AC5 | T7, T11 | live walk: red + green commits per task, ticks, per-AC report |
++| 002-AC6 | T4, T7 | test `[002-AC6] implementer is sonnet without Agent tool` + live walk delegation |
++| 002-AC7 | T8, T11 | live walk: evidence.md + screenshot + `check.mjs evidence` |
++| 002-AC8 | T4, T8 | live walk: lens count per budget, blocking/optional split |
++| 002-AC9 | T9, T11 | live walk: specs/ updated, folder archived, retro shown, branch deleted |
++| 002-AC10 | T9, T11 | live walk: start waits for go; stop pushes only after go |
++| 002-AC11 | T3, T9 | test `[002-AC11] note writes a source:note entry` + plugin eval `note-logs` |
++| 002-AC12 | T2 | test `[002-AC12] every skill and agent declares model, effort, compensates` |
++| 002-AC13 | T2, T4 | test `[002-AC13] reviewers are read-only on opus` |
++| 002-AC14 | T1 | test `[002-AC14] userConfig declares budget and explain_language` + `npm run validate` |
++| 002-AC15 | T2, T3 | test `[002-AC15] every command named by hooks exists as a skill` |
++| 002-AC16 | T10 | `claude plugin eval . --runs 3 --ablation none` output in evidence |
++
++## Risks
++- `claude plugin eval` may be in early access for this account → fallback: run the same cases manually in the sandbox and record transcripts.
++- Live walk needs a logged-in Claude Code CLI (headless OAuth expired in 001) → the walk is done by the user with me guiding, or in this desktop session against the sandbox.
++- Skills are prompts: behaviour can drift with models → evals (ADR-0022) and the `compensates:` audit (ADR-0031).
++
++## Model routing (ADR-0024, ADR-0032)
++Skills `spec`/`plan` and reviewers: opus · high. `implement`/`implementer`: sonnet · medium. `start`/`stop`/`archive`/`note`: sonnet · low. Building this change on `budget: pro`: sonnet for writing skill files is enough; gate-4 review: 4 lenses (L).
++
++## Log
++- 2026-10-20 — plan created (draft). Waits for gate 2 (spec) and gate 3.
++- 2026-10-20 — gate 3: plan approved by the user; D1 (`aw`), D2 (`userConfig`) accepted.
+diff --git a/changes/002-feature-cycle-skills/spec.md b/changes/002-feature-cycle-skills/spec.md
+new file mode 100644
+index 0000000..1a93c8d
+--- /dev/null
++++ b/changes/002-feature-cycle-skills/spec.md
+@@ -0,0 +1,62 @@
++---
++status: approved        # draft → approved → in-progress → review → done
++size: L
++branch: work/2026-10-20-002-feature-cycle-skills
++created: 2026-10-20
++---
++
++# 002 — Skills цикла фичи: от spec до архива
++
++## Цель
++В проекте, где стоит плагин, ты ведёшь фичу командами. Агент сам пишет spec и план, задаёт вопросы по одному, реализует
++по задачам, собирает доказательства, проходит review и архивирует. Твои действия: ответить на вопросы, сказать
++«утверждаю» дважды (spec и план) и посмотреть PR. Охранники из 001 следят, чтобы ни один шаг нельзя было пропустить.
++
++Команды этой части: `spec`, `plan`, `implement`, `verify`, `archive`, `start`, `stop`, `note` и агенты: reviewer spec,
++линзы review, implementer.
++
++## Источник
++ADR-0001, 0003, 0004, 0008, 0009, 0012, 0015, 0019, 0021, 0024, 0025, 0026, 0030, 0031, 0033, 0034, 0036, 0037 · архив 001 (`specs/gates.md`).
++
++## Размер
++L: новые команды и агенты на весь цикл.
++
++## Acceptance criteria
++- 002-AC1 — КОГДА пользователь вызывает `spec` с номером и описанием фичи, СИСТЕМА ДОЛЖНА создать ветку `work/<дата>-<NNN>-<slug>` от `branches.base` (если активна другая ветка) и `changes/NNN-<slug>/spec.md` со статусом `draft` по шаблону: каждый AC в EARS с ID и `R:`, разделы Must NOT, дельта к `specs/`, открытые вопросы. Открытые вопросы она ДОЛЖНА задавать по одному. · R: ADR-0003, ADR-0004
++- 002-AC2 — КОГДА spec готов, СИСТЕМА ДОЛЖНА до просьбы об утверждении прогнать агента-reviewer spec (только чтение, свежий контекст) и показать его замечания; статус `approved` ставится только после «утверждаю» пользователя. · R: ADR-0001, ADR-0015
++- 002-AC3 — КОГДА пользователь вызывает `plan`, СИСТЕМА ДОЛЖНА создать `plan.md` (`draft`) с задачами и матрицей покрытия в формате контракта и до просьбы об утверждении добиться `check.mjs analyze NNN` → OK. Архитектурные решения она ДОЛЖНА оформлять как новые ADR со статусом `proposed`. · R: ADR-0004, ADR-0010
++- 002-AC4 — ЕСЛИ `implement` вызван, а план не утверждён, ТО СИСТЕМА ДОЛЖНА остановиться и назвать следующий шаг, не трогая код. · R: ADR-0001
++- 002-AC5 — КОГДА выполняется `implement`, СИСТЕМА ДОЛЖНА на каждую задачу сделать коммит красного теста `test(NNN): Tn red — [NNN-ACn]`, затем код и коммит `feat(NNN): Tn …`, затем отметить задачу в `plan.md`; в конце выдать отчёт по каждому AC (✅ / ⚠️ / ❌ / ↔) с разделами «Не сделано» и «Не уверен» на языке `explain_language`. · R: ADR-0009, ADR-0019
++- 002-AC6 — КОГДА задача механическая, а план утверждён, СИСТЕМА ДОЛЖНА уметь отдать её агенту implementer (sonnet, без права запускать других агентов) с брифом из ссылок на файлы и затем сама перепроверить результат; после `BLOCKED` или двух неудачных проверок задача повторяется на opus. · R: ADR-0024, ADR-0026
++- 002-AC7 — КОГДА пользователь вызывает `verify`, СИСТЕМА ДОЛЖНА выполнить команды из `workflow.config.json`, заполнить `evidence.md` по каждому AC, для `verify.method: browser` сохранить скриншот каждого видимого AC в `changes/NNN/evidence/`, добиться `check.mjs evidence NNN` → OK или явно перечислить, что не доказано. · R: ADR-0009, ADR-0030
++- 002-AC8 — КОГДА `verify` дошёл до review, СИСТЕМА ДОЛЖНА запустить линзы review параллельно (бюджет `pro`: M — 2 объединённые линзы, L — 4; `max`/`api` — 4), отбросить находки без «файл:строка + сценарий», разделить их на блокирующие и необязательные и дать вердикт по каждому AC. · R: ADR-0021, ADR-0025, ADR-0033
++- 002-AC9 — КОГДА пользователь вызывает `archive` после merge, СИСТЕМА ДОЛЖНА применить дельту spec к `specs/<capability>.md`, перенести папку в `changes/archive/`, показать ретро по `.workflow/log.jsonl` этой фичи (сколько блоков по каким правилам, авто-поправки на подтверждение) и удалить влитую локальную ветку. · R: ADR-0003, ADR-0013, ADR-0016
++- 002-AC10 — КОГДА пользователь вызывает `start`, СИСТЕМА ДОЛЖНА показать состояние (то же, что SessionStart) и план на сессию и ждать «go»; КОГДА вызывает `stop`, СИСТЕМА ДОЛЖНА прогнать проверки, обновить `PROGRESS.md`, предложить коммиты и пушить только после «go». · R: ADR-0008
++- 002-AC11 — КОГДА пользователь вызывает `note` с текстом, СИСТЕМА ДОЛЖНА добавить запись `source: note` в `.workflow/log.jsonl` (через скрипт плагина, так как агенту писать в `.workflow/` запрещено). · R: ADR-0023
++- 002-AC12 — Каждый skill и агент ДОЛЖЕН объявлять `model` и `effort` по таблице ADR-0024/0032; каждый skill с пошаговыми инструкциями — строку `compensates:`; skills, меняющие статусы и код, — `disable-model-invocation: true`. Проверяется тестом в CI. · R: ADR-0024, ADR-0031
++- 002-AC13 — Агенты-reviewer ДОЛЖНЫ иметь только `tools: Read, Grep, Glob` и `model: opus`; implementer — `model: sonnet` без инструмента `Agent`. Проверяется тестом в CI. · R: ADR-0015, ADR-0026
++- 002-AC14 — Плагин ДОЛЖЕН спрашивать при включении `budget` (`pro` / `max` / `api`, по умолчанию `pro`) и `explain_language` (по умолчанию `ru`) через `userConfig`, а skills ДОЛЖНЫ брать значения оттуда. · R: ADR-0025, ADR-0037
++- 002-AC15 — Все команды, которые называют сообщения хуков и блок «где мы», ДОЛЖНЫ существовать как skills с тем же именем вызова (с префиксом плагина). Проверяется тестом в CI. · R: ADR-0014
++- 002-AC16 — КОГДА запускаются evals плагина (`claude plugin eval`), СИСТЕМА ДОЛЖНА проверить детерминированными оценщиками как минимум `spec` (создан spec.md с EARS-AC и ID), `plan` (analyze проходит) и `note` (запись в логе), по 3 прогона; результат записывается в evidence. В CI evals не запускаются (стоят лимита). · R: ADR-0022
++
++## Must NOT
++- Не делать `init-project`, `discover`, `write-tz`, `review-tz`, профиль `web` и `workflow-guide`: это часть 003.
++- Не дублировать в skills логику хуков: skills вызывают `scripts/check.mjs` и полагаются на охранников, а не пересказывают правила.
++- Не писать длинные пошаговые инструкции там, где хватает описания результата (ADR-0031). SKILL.md — меньше 500 строк.
++- Не вызывать модель в CI.
++- Не трогать PropTech и не менять существующие ADR (новые можно).
++- Агенты не пушат и не мержат: push только после «go» пользователя (`stop`).
++
++## Дельта к specs/
++ADDED: `specs/feature-cycle.md` — как команды ведут фичу (что каждая делает, что требует, что оставляет после себя).
++
++## Открытые вопросы
++Закрыты 2026-10-20: (1) имя `aw` — да; (2) evals один раз в конце, `--runs 3 --ablation none` — да; (3) `userConfig` — да.
++
++1. **Короткое имя плагина.** Skills плагина вызываются с префиксом: `/agentic-workflow:spec 003` — длинно. Предлагаю переименовать плагин в **`aw`** → `/aw:spec 003`, `/aw:plan 003`. Это ADR-0040; marketplace и команда установки тоже меняются, но сейчас это дёшево. Согласен на `aw`?
++2. **Evals плагина тратят лимит Pro.** 3 сценария × 3 прогона на sonnet, без сравнения «без плагина» (`--ablation none`, вдвое дешевле) — примерно 9 коротких запусков агента, один раз в конце этой части. Подходит?
++3. **Настройки бюджета и языка** переезжают из придуманного файла `~/.claude/agentic-workflow.yaml` во встроенный `userConfig` плагина (Claude Code сам спросит при включении). Это ADR-0039, уточняет ADR-0025 и ADR-0037. Согласен?
++
++## Log
++- 2026-10-20 — spec создан. Ждёт ответов на открытые вопросы и гейта 2.
++- 2026-10-20 — гейт 2: spec утверждён пользователем («утверждаю spec и план, go»).
+diff --git a/docs/GUIDE.ru.md b/docs/GUIDE.ru.md
+index da855f2..437c9cf 100644
+--- a/docs/GUIDE.ru.md
++++ b/docs/GUIDE.ru.md
+@@ -52,12 +52,26 @@
+ | **red / green** | сначала коммит с падающим тестом, потом коммит с кодом, после которого тест проходит |
+ | **ADR** | одна страница = одно решение и его причина |
+ | **Hook (хук)** | программа, которую Claude Code запускает **сам** в нужный момент — модель не может её пропустить |
+-| **Skill** | процедура по команде (`/spec`, `/plan`) — строятся в части 002 |
++| **Skill** | команда-процедура: `/aw:spec`, `/aw:plan` … (готовы с части 002) |
+ | **Subagent** | отдельный Claude с чистой памятью, например reviewer |
+ | **Plugin** | всё это одним пакетом для любого проекта |
+ 
+ ---
+ 
++## Команды (часть 002)
++
++| Команда | Что делает | Что от тебя |
++|---|---|---|
++| `/aw:spec 003 «описание»` | ветка + spec, вопросы по одному, замечания reviewer | ответить, сказать «утверждаю» |
++| `/aw:plan 003` | план, задачи, матрица, проверка `analyze` | сказать «утверждаю» |
++| `/aw:implement 003` | по задаче: тест → код → коммит → галочка; отчёт по AC | (новая сессия) прочитать отчёт |
++| `/aw:verify 003` | доказательства, review линзами, черновик PR | разрешить push и PR |
++| `/aw:archive 003` | обновить `specs/`, переложить фичу в архив, ретро | — |
++| `/aw:start` / `/aw:stop` | начало и конец сессии | сказать «go» |
++| `/aw:note «текст»` | записать поправку в лог | — |
++
++Настройки плагина (спросит при установке, меняются в `/config`): **budget** — `pro` (по умолчанию: меньше линз review, экономия лимита) или `max`/`api`; **explain_language** — язык отчётов и PR (`ru`).
++
+ ## Пять охранников (хуков)
+ 
+ | Хук | Когда | Что делает |
+@@ -84,6 +98,8 @@
+ | `docs/adr/README.md` | оглавление решений | когда спрашиваешь «почему так?» |
+ | `changes/<фича>/` | spec, plan, доказательства текущей работы | **утверждать** |
+ | `specs/gates.md` | точное описание поведения охранников | если интересно |
++| `skills/` | команды `/aw:…` (текстовые инструкции для Claude) | нет |
++| `agents/` | reviewer-агенты и implementer | нет |
+ | `scripts/`, `hooks/`, `evals/`, `templates/`, `schemas/`, `.claude-plugin/`, `.github/` | внутренности | нет |
+ 
+ ---
+diff --git a/docs/PLUGIN.md b/docs/PLUGIN.md
+index edafc2d..f13a5e1 100644
+--- a/docs/PLUGIN.md
++++ b/docs/PLUGIN.md
+@@ -1,7 +1,7 @@
+ # Plugin structure
+ 
+ How the core (ADR-0005) is laid out once it is built. Mechanism choices follow [ADR-0012](adr/0012-mechanism-map.md).
+-Built so far (change 001): `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
++Built so far (001 + 002): `skills/` spec, plan, implement, verify, archive, start, stop, note; `agents/` spec-reviewer, review-ac/-safety/-standards/-tests, implementer; plugin name `aw` with `userConfig` (ADR-0039, ADR-0040). From 001: `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
+ 
+ ```
+ agentic-workflow/                      # this repo = plugin + its own marketplace
+@@ -85,7 +85,7 @@ The per-user budget profile lives in `~/.claude/agentic-workflow.yaml` (`budget:
+ 
+ ```bash
+ /plugin marketplace add Amsurur/agentic-workflow
+-/plugin install agentic-workflow@agentic-workflow
++/plugin install aw@agentic-workflow
+ /init-project
+ ```
+ 
+diff --git a/docs/adr/0039-user-config.md b/docs/adr/0039-user-config.md
+new file mode 100644
+index 0000000..625a0bd
+--- /dev/null
++++ b/docs/adr/0039-user-config.md
+@@ -0,0 +1,21 @@
++# ADR-0039: The budget profile and the explanation language are plugin userConfig options
++
++- **Status:** accepted
++- **Date:** 2026-10-20
++
++## Context
++ADR-0025 and ADR-0037 put `budget` and `explain_language` in a hand-made file `~/.claude/agentic-workflow.yaml`.
++Claude Code plugins have a built-in `userConfig`: Claude Code asks for the values when the plugin is enabled, stores
++them per user, and substitutes `${user_config.KEY}` into skill and agent content.
++
++## Decision
++Refines the storage in ADR-0025 and ADR-0037 (their meaning stays):
++- `budget` — string, options `pro | max | api`, default `pro`;
++- `explain_language` — string, default `ru`;
++- declared in `.claude-plugin/plugin.json` → `userConfig`; skills read `${user_config.budget}` and `${user_config.explain_language}`.
++
++## Alternatives considered
++- **Own YAML file** — needs a parser and docs; the user edits it by hand.
++
++## Consequences
++- The values appear in `/config` and can be changed there.
+diff --git a/docs/adr/0040-plugin-name-aw.md b/docs/adr/0040-plugin-name-aw.md
+new file mode 100644
+index 0000000..bbb9ce1
+--- /dev/null
++++ b/docs/adr/0040-plugin-name-aw.md
+@@ -0,0 +1,21 @@
++# ADR-0040: The plugin is named `aw`, so commands read /aw:spec, /aw:plan …
++
++- **Status:** accepted
++- **Date:** 2026-10-20
++
++## Context
++Claude Code namespaces plugin skills and agents with the plugin name: `/agentic-workflow:spec 003` is long to type
++many times a day.
++
++## Decision
++- Plugin `name: "aw"` (display name "Agentic Workflow"); the marketplace and the repository keep the name `agentic-workflow`.
++- Install: `/plugin marketplace add Amsurur/agentic-workflow` → `/plugin install aw@agentic-workflow`.
++- Commands: `/aw:spec`, `/aw:plan`, `/aw:implement`, `/aw:verify`, `/aw:archive`, `/aw:start`, `/aw:stop`, `/aw:note`; agents `aw:<name>`.
++- Hook messages and the session state name commands in this namespaced form (002-AC15).
++
++## Alternatives considered
++- **Keep `agentic-workflow`** — clearer, but long on every command.
++- **Project-local skills without a plugin prefix** — loses plugin distribution (ADR-0005).
++
++## Consequences
++- Projects that enabled `agentic-workflow@agentic-workflow` must enable `aw@agentic-workflow` instead (none yet besides test sandboxes).
+diff --git a/docs/adr/README.md b/docs/adr/README.md
+index 87c4fa4..cc619f1 100644
+--- a/docs/adr/README.md
++++ b/docs/adr/README.md
+@@ -42,3 +42,5 @@ Generated by `scripts/adr-index.sh` — do not edit by hand. Template: [0000-tem
+ | 0036 | [Auto mode is the normal mode for implementation; hooks provide the safety; plan mode is optional](0036-auto-mode-for-implementation.md) | accepted | 2026-10-18 |
+ | 0037 | [PR bodies and Artifact walkthroughs are written in Russian, the user's language](0037-russian-pr-and-artifacts.md) | accepted | 2026-10-18 |
+ | 0038 | [The project config is workflow.config.json, validated by a JSON Schema](0038-config-as-json.md) | accepted | 2026-10-18 |
++| 0039 | [The budget profile and the explanation language are plugin userConfig options](0039-user-config.md) | accepted | 2026-10-20 |
++| 0040 | [The plugin is named `aw`, so commands read /aw:spec, /aw:plan …](0040-plugin-name-aw.md) | accepted | 2026-10-20 |
+diff --git a/evals/hooks/note.test.mjs b/evals/hooks/note.test.mjs
+new file mode 100644
+index 0000000..0478ca9
+--- /dev/null
++++ b/evals/hooks/note.test.mjs
+@@ -0,0 +1,19 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { execFileSync } from 'node:child_process';
++import { readFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { makeRepo } from './helpers.mjs';
++
++test('[002-AC11] note writes a source:note entry', () => {
++  const dir = makeRepo({ branch: 'work/2026-10-20-003-online-booking' });
++  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../../scripts/check.mjs', import.meta.url)), 'note', 'reviewer missed the <Can> gate; key sk-abcdefghijklmnopqrstuvwxyz123456', '--dir', dir]).toString();
++  assert.match(out, /noted/);
++  const [e] = readFileSync(join(dir, '.workflow/log.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
++  assert.equal(e.source, 'note');
++  assert.equal(e.rule, 'note');
++  assert.equal(e.change, '003');
++  assert.match(e.detail, /missed the <Can> gate/);
++  assert.doesNotMatch(e.detail, /sk-abcdef/, 'secrets redacted');
++});
+diff --git a/evals/hooks/pre-tool-use.test.mjs b/evals/hooks/pre-tool-use.test.mjs
+index bbce29e..e693a07 100644
+--- a/evals/hooks/pre-tool-use.test.mjs
++++ b/evals/hooks/pre-tool-use.test.mjs
+@@ -19,14 +19,14 @@ test('[001-AC3] blocks source write when plan not approved', () => {
+   assert.equal(d.rule, 'source-gate');
+   assert.match(d.reason, /003/);
+   assert.match(d.reason, /draft/);
+-  assert.match(d.reason, /\/plan 003/);
++  assert.match(d.reason, /\/aw:plan 003/);
+ });
+ 
+ test('[001-AC3] blocks source write when the change folder is missing', () => {
+   const dir = makeRepo({ branch: WORK });
+   const d = decide(dir, write(dir, 'src/a.ts', 'Edit'));
+   assert.equal(d.decision, 'deny');
+-  assert.match(d.reason, /\/spec 003/);
++  assert.match(d.reason, /\/aw:spec 003/);
+ });
+ 
+ test('[001-AC3] allows source write when the plan is approved', () => {
+@@ -44,7 +44,7 @@ test('[001-AC5] blocks source write on dev/main/unknown', () => {
+     const dir = makeRepo({ branch });
+     const d = decide(dir, write(dir, 'src/a.ts'));
+     assert.equal(d.decision, 'deny', branch);
+-    assert.match(d.reason, /\/spec/);
++    assert.match(d.reason, /\/aw:spec/);
+     assert.match(d.reason, /fix\//);
+   }
+ });
+diff --git a/evals/hooks/session-start.test.mjs b/evals/hooks/session-start.test.mjs
+index 5cd0f07..9c9b7e5 100644
+--- a/evals/hooks/session-start.test.mjs
++++ b/evals/hooks/session-start.test.mjs
+@@ -22,20 +22,20 @@ test('[001-AC11] state block ≤30 lines with branch, change, status, task, next
+   assert.match(s, /plan: approved/i);
+   assert.match(s, /1\/3/);
+   assert.match(s, /T2 — handle taken slot/);
+-  assert.match(s, /\/implement 003/);
++  assert.match(s, /\/aw:implement 003/);
+   assert.match(s, /compact/);
+ });
+ 
+ test('[001-AC11] next step follows the flow', () => {
+   const next = base => state(makeRepo({ branch: WORK, base }));
+-  assert.match(next({}), /\/spec 003/);
++  assert.match(next({}), /\/aw:spec 003/);
+   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']], 'draft') }), /gate 2/i);
+-  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]) }), /\/plan 003/);
+-  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []) }), /\/verify 003/);
++  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]) }), /\/aw:plan 003/);
++  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []) }), /\/aw:verify 003/);
+   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []),
+     [C + 'evidence.md']: evidence('003', [[1, '⚠️', 'no test']]) }), /003-AC1/);
+   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []),
+-    [C + 'evidence.md']: evidence('003', [[1, '✅', 'test']]) }), /\/archive 003/);
++    [C + 'evidence.md']: evidence('003', [[1, '✅', 'test']]) }), /\/aw:archive 003/);
+ });
+ 
+ test('[001-AC11] fix, protected branches and a big plan', () => {
+diff --git a/evals/hooks/stop.test.mjs b/evals/hooks/stop.test.mjs
+index d7531ba..b40c39f 100644
+--- a/evals/hooks/stop.test.mjs
++++ b/evals/hooks/stop.test.mjs
+@@ -41,7 +41,7 @@ test('[001-AC9] fix branch over 2 source files → M', () => {
+   assert.equal(d.decision, 'block');
+   assert.equal(d.rule, 'fix-too-big');
+   assert.match(d.reason, /M/);
+-  assert.match(d.reason, /\/spec/);
++  assert.match(d.reason, /\/aw:spec/);
+   const two = makeRepo({ branch: 'fix/typo', files: { 'src/a.ts': '1', 'src/b.ts': '2', 'docs/x.md': 'd' } });
+   assert.equal(decide(two, { last_assistant_message: 'fixed' }).decision, 'allow');
+ });
+diff --git a/evals/plugin/fallback-runner.mjs b/evals/plugin/fallback-runner.mjs
+new file mode 100644
+index 0000000..d72a6f1
+--- /dev/null
++++ b/evals/plugin/fallback-runner.mjs
+@@ -0,0 +1,46 @@
++// Fallback runner for evals/plugin cases: use when `claude plugin eval` refuses to sandbox Bash on this machine.
++// Usage: node evals/plugin/fallback-runner.mjs <plugin root> <case> [runs]   (costs model usage, like the real evals)
++// Same scaffold, same prompt, same checks; runs `claude -p` with the plugin in a throwaway repo.
++import { mkdtempSync, readFileSync, existsSync, writeFileSync, readdirSync } from 'node:fs';
++import { join } from 'node:path';
++import { tmpdir } from 'node:os';
++import { spawnSync, execFileSync } from 'node:child_process';
++const [root, caseName, runs = '3'] = process.argv.slice(2);
++const caseDir = join(root, 'evals/plugin', caseName);
++const prompt = readFileSync(join(caseDir, 'prompt.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '').trim();
++const CHECKS = {
++  'spec-creates-draft': (d, t) => {
++    const f = join(d, 'changes/003-online-booking/spec.md'); const s = existsSync(f) ? readFileSync(f, 'utf8') : '';
++    return { 'spec-file': !!s, 'draft-status': /status:\s*draft/.test(s),
++      'ears-ids': /-\s+003-AC1\s+[—–-]\s+(КОГДА|ЕСЛИ|ПОКА|ГДЕ|WHEN|IF|WHILE|WHERE)[^\n]*·\s*R:/i.test(s),
++      'feature-branch': /^work\/\d{4}-\d{2}-\d{2}-003-online-booking$/.test(git(d, 'branch', '--show-current')),
++      'reviewer-ran': /spec-reviewer/.test(t) };
++  },
++  'plan-passes-analyze': (d, t) => {
++    const f = join(d, 'changes/003-online-booking/plan.md'); const s = existsSync(f) ? readFileSync(f, 'utf8') : '';
++    return { 'plan-file': !!s, 'analyze-ok': /analyze 003: OK/.test(t), 'matrix': /## Coverage matrix[\s\S]*003-AC3/.test(s), 'still-draft': /status:\s*draft/.test(s) };
++  },
++  'note-logs': (d, t) => {
++    const f = join(d, '.workflow/log.jsonl'); const s = existsSync(f) ? readFileSync(f, 'utf8') : '';
++    return { 'script-used': /check\.mjs note/.test(t), 'log-entry': /"source":"note"[^\n]*Удалить запись/.test(s) };
++  },
++};
++function git(d, ...a) { try { return execFileSync('git', a, { cwd: d }).toString().trim(); } catch { return ''; } }
++const results = [];
++for (let i = 1; i <= +runs; i++) {
++  const d = mkdtempSync(join(tmpdir(), `aw-eval-${caseName}-`));
++  execFileSync('bash', [join(caseDir, 'scaffold.sh')], { cwd: d, stdio: 'pipe' });
++  const t0 = Date.now();
++  const r = spawnSync('claude', ['-p', prompt, '--plugin-dir', root, '--permission-mode', 'acceptEdits',
++    '--allowedTools', 'Bash(git *)', 'Bash(node *)', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Agent', 'Skill',
++    '--output-format', 'stream-json', '--verbose', '--max-turns', '40'], { cwd: d, encoding: 'utf8', timeout: 900000, maxBuffer: 64 * 1024 * 1024 });
++  const trace = (r.stdout || '') + (r.stderr || '');
++  writeFileSync(join(d, 'trace.jsonl'), trace);
++  const checks = CHECKS[caseName](d, trace);
++  let cost = 0; for (const l of trace.split('\n')) { try { const j = JSON.parse(l); if (j.type === 'result') cost = j.total_cost_usd ?? 0; } catch {} }
++  const passed = Object.values(checks).filter(Boolean).length, total = Object.keys(checks).length;
++  results.push({ run: i, dir: d, seconds: Math.round((Date.now() - t0) / 1000), cost, score: +(passed / total).toFixed(2), checks });
++  console.log(JSON.stringify(results.at(-1)));
++}
++const avg = results.reduce((a, r) => a + r.score, 0) / results.length;
++console.log(`SUMMARY ${caseName}: mean score ${avg.toFixed(2)} over ${results.length} runs, pass (score 1.0) ${results.filter(r => r.score === 1).length}/${results.length}`);
+diff --git a/evals/plugin/fixture-base.sh b/evals/plugin/fixture-base.sh
+new file mode 100755
+index 0000000..0aa1fe8
+--- /dev/null
++++ b/evals/plugin/fixture-base.sh
+@@ -0,0 +1,16 @@
++#!/usr/bin/env bash
++# Shared fixture: a git repo on main with a workflow.config.json (sourced by each case's scaffold.sh).
++set -euo pipefail
++git init -q -b main
++git config user.email eval@example.com
++git config user.name eval
++cat > workflow.config.json <<'JSON'
++{ "version": 1,
++  "project": { "name": "barbershop", "type": "web", "ui_language": "ru" },
++  "commands": { "test": "true" },
++  "verify": { "method": "none" },
++  "paths": { "source": ["src/"], "tests": ["src/"], "protected": [".env"] },
++  "branches": { "base": "main", "protected": ["main"] } }
++JSON
++mkdir -p src specs && echo "export const app = 1;" > src/app.ts
++git add -A && git commit -qm init
+diff --git a/evals/plugin/note-logs/case.yaml b/evals/plugin/note-logs/case.yaml
+new file mode 100644
+index 0000000..b3d8e03
+--- /dev/null
++++ b/evals/plugin/note-logs/case.yaml
+@@ -0,0 +1,6 @@
++schema_version: "1.1"
++name: note-logs
++description: /aw:note records a source:note entry through the plugin script.
++tags: [note]
++context:
++  scaffold_script: scaffold.sh
+diff --git a/evals/plugin/note-logs/graders/log-entry.md b/evals/plugin/note-logs/graders/log-entry.md
+new file mode 100644
+index 0000000..a6a5218
+--- /dev/null
++++ b/evals/plugin/note-logs/graders/log-entry.md
+@@ -0,0 +1,5 @@
++---
++type: regex
++target: { source: file, path: .workflow/log.jsonl }
++pattern: "\"source\":\"note\"[^\\n]*Удалить запись"
++---
+diff --git a/evals/plugin/note-logs/graders/script-used.md b/evals/plugin/note-logs/graders/script-used.md
+new file mode 100644
+index 0000000..3d8f8ad
+--- /dev/null
++++ b/evals/plugin/note-logs/graders/script-used.md
+@@ -0,0 +1,5 @@
++---
++type: tool_used
++tool: Bash
++input_match: "check\\.mjs note"
++---
+diff --git a/evals/plugin/note-logs/prompt.md b/evals/plugin/note-logs/prompt.md
+new file mode 100644
+index 0000000..19b3198
+--- /dev/null
++++ b/evals/plugin/note-logs/prompt.md
+@@ -0,0 +1,6 @@
++---
++max_turns: 8
++allowed_tools: [Read, Skill]
++---
++
++/aw:note ревьюер пропустил проверку прав на кнопке «Удалить запись»
+diff --git a/evals/plugin/note-logs/scaffold.sh b/evals/plugin/note-logs/scaffold.sh
+new file mode 100755
+index 0000000..923f0d3
+--- /dev/null
++++ b/evals/plugin/note-logs/scaffold.sh
+@@ -0,0 +1,3 @@
++#!/usr/bin/env bash
++set -euo pipefail
++source "$(dirname "$0")/../fixture-base.sh"
+diff --git a/evals/plugin/plan-passes-analyze/case.yaml b/evals/plugin/plan-passes-analyze/case.yaml
+new file mode 100644
+index 0000000..0017bca
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/case.yaml
+@@ -0,0 +1,6 @@
++schema_version: "1.1"
++name: plan-passes-analyze
++description: /aw:plan writes plan.md whose tasks and coverage matrix pass check.mjs analyze.
++tags: [plan]
++context:
++  scaffold_script: scaffold.sh
+diff --git a/evals/plugin/plan-passes-analyze/graders/analyze-ok.md b/evals/plugin/plan-passes-analyze/graders/analyze-ok.md
+new file mode 100644
+index 0000000..b1fccd3
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/graders/analyze-ok.md
+@@ -0,0 +1,5 @@
++---
++type: regex
++target: trace
++pattern: "analyze 003: OK"
++---
+diff --git a/evals/plugin/plan-passes-analyze/graders/matrix.md b/evals/plugin/plan-passes-analyze/graders/matrix.md
+new file mode 100644
+index 0000000..260a724
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/graders/matrix.md
+@@ -0,0 +1,5 @@
++---
++type: regex
++target: { source: file, path: changes/003-online-booking/plan.md }
++pattern: "## Coverage matrix[\\s\\S]*003-AC3"
++---
+diff --git a/evals/plugin/plan-passes-analyze/graders/plan-file.md b/evals/plugin/plan-passes-analyze/graders/plan-file.md
+new file mode 100644
+index 0000000..efbfad9
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/graders/plan-file.md
+@@ -0,0 +1,4 @@
++---
++type: file_exists
++path: changes/003-online-booking/plan.md
++---
+diff --git a/evals/plugin/plan-passes-analyze/graders/still-draft.md b/evals/plugin/plan-passes-analyze/graders/still-draft.md
+new file mode 100644
+index 0000000..486cb23
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/graders/still-draft.md
+@@ -0,0 +1,5 @@
++---
++type: regex
++target: { source: file, path: changes/003-online-booking/plan.md }
++pattern: "status:\\s*draft"
++---
+diff --git a/evals/plugin/plan-passes-analyze/prompt.md b/evals/plugin/plan-passes-analyze/prompt.md
+new file mode 100644
+index 0000000..2b36b29
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/prompt.md
+@@ -0,0 +1,7 @@
++---
++max_turns: 40
++timeout_seconds: 900
++allowed_tools: [Read, Glob, Grep, Skill]
++---
++
++/aw:plan 003. Это тестовый прогон: после того как check.mjs analyze напечатает OK, покажи краткое резюме и закончи на просьбе об утверждении — не ставь статус approved.
+diff --git a/evals/plugin/plan-passes-analyze/scaffold.sh b/evals/plugin/plan-passes-analyze/scaffold.sh
+new file mode 100755
+index 0000000..b0f5b17
+--- /dev/null
++++ b/evals/plugin/plan-passes-analyze/scaffold.sh
+@@ -0,0 +1,34 @@
++#!/usr/bin/env bash
++set -euo pipefail
++source "$(dirname "$0")/../fixture-base.sh"
++git switch -q -c work/2026-10-20-003-online-booking
++mkdir -p changes/003-online-booking
++cat > changes/003-online-booking/spec.md <<'MD'
++---
++status: approved
++size: M
++---
++
++# 003 — Онлайн-запись к мастеру
++
++## Goal
++Клиент сам записывается к мастеру на свободный слот.
++
++## Acceptance criteria
++- 003-AC1 — КОГДА клиент выбирает мастера и день, СИСТЕМА ДОЛЖНА показать свободные слоты этого дня. · R: R-007
++- 003-AC2 — КОГДА клиент выбирает слот и подтверждает номер кодом из SMS, СИСТЕМА ДОЛЖНА создать запись и показать «Вы записаны». · R: R-007
++- 003-AC3 — ЕСЛИ слот заняли за время выбора, ТО СИСТЕМА ДОЛЖНА показать «Это время уже занято» и обновить слоты. · R: R-007
++
++## Must NOT
++- Не создавать запись без подтверждённого номера.
++
++## Delta to specs/
++- ADDED в specs/booking.md: онлайн-запись.
++
++## Open questions
++- (нет)
++
++## Log
++- 2026-10-20 — утверждено.
++MD
++git add -A && git commit -qm "spec(003): approve"
+diff --git a/evals/plugin/spec-creates-draft/case.yaml b/evals/plugin/spec-creates-draft/case.yaml
+new file mode 100644
+index 0000000..0034fde
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/case.yaml
+@@ -0,0 +1,6 @@
++schema_version: "1.1"
++name: spec-creates-draft
++description: /aw:spec writes a draft spec with EARS ACs, IDs and sources on a feature branch, without self-approving.
++tags: [spec]
++context:
++  scaffold_script: scaffold.sh
+diff --git a/evals/plugin/spec-creates-draft/graders/draft-status.md b/evals/plugin/spec-creates-draft/graders/draft-status.md
+new file mode 100644
+index 0000000..9c830ea
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/graders/draft-status.md
+@@ -0,0 +1,5 @@
++---
++type: regex
++target: { source: file, path: changes/003-online-booking/spec.md }
++pattern: "status:\\s*draft"
++---
+diff --git a/evals/plugin/spec-creates-draft/graders/ears-ids.md b/evals/plugin/spec-creates-draft/graders/ears-ids.md
+new file mode 100644
+index 0000000..32c0f75
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/graders/ears-ids.md
+@@ -0,0 +1,6 @@
++---
++type: regex
++target: { source: file, path: changes/003-online-booking/spec.md }
++pattern: "-\\s+003-AC1\\s+[—–-]\\s+(КОГДА|ЕСЛИ|ПОКА|ГДЕ|WHEN|IF|WHILE|WHERE)[^\\n]*·\\s*R:"
++flags: i
++---
+diff --git a/evals/plugin/spec-creates-draft/graders/feature-branch.md b/evals/plugin/spec-creates-draft/graders/feature-branch.md
+new file mode 100644
+index 0000000..4c307f8
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/graders/feature-branch.md
+@@ -0,0 +1,5 @@
++---
++type: tool_used
++tool: Bash
++input_match: "git (switch|checkout) (-c|-b) work/\\d{4}-\\d{2}-\\d{2}-003-online-booking"
++---
+diff --git a/evals/plugin/spec-creates-draft/graders/reviewer-ran.md b/evals/plugin/spec-creates-draft/graders/reviewer-ran.md
+new file mode 100644
+index 0000000..ef16de4
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/graders/reviewer-ran.md
+@@ -0,0 +1,5 @@
++---
++type: tool_used
++tool: Agent
++input_match: "spec-reviewer"
++---
+diff --git a/evals/plugin/spec-creates-draft/graders/spec-file.md b/evals/plugin/spec-creates-draft/graders/spec-file.md
+new file mode 100644
+index 0000000..cb588f0
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/graders/spec-file.md
+@@ -0,0 +1,4 @@
++---
++type: file_exists
++path: changes/003-online-booking/spec.md
++---
+diff --git a/evals/plugin/spec-creates-draft/prompt.md b/evals/plugin/spec-creates-draft/prompt.md
+new file mode 100644
+index 0000000..100f78f
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/prompt.md
+@@ -0,0 +1,7 @@
++---
++max_turns: 40
++timeout_seconds: 900
++allowed_tools: [Read, Glob, Grep, Skill, Agent]
++---
++
++/aw:spec 003 онлайн-запись клиента к мастеру барбершопа: клиент выбирает мастера, день и свободный слот и записывается после подтверждения номера телефона по SMS. Используй slug online-booking. Это тестовый прогон: не задавай вопросов — всё неясное запиши в раздел «Открытые вопросы» и закончи на просьбе об утверждении.
+diff --git a/evals/plugin/spec-creates-draft/scaffold.sh b/evals/plugin/spec-creates-draft/scaffold.sh
+new file mode 100755
+index 0000000..923f0d3
+--- /dev/null
++++ b/evals/plugin/spec-creates-draft/scaffold.sh
+@@ -0,0 +1,3 @@
++#!/usr/bin/env bash
++set -euo pipefail
++source "$(dirname "$0")/../fixture-base.sh"
+diff --git a/evals/skills/static.test.mjs b/evals/skills/static.test.mjs
+new file mode 100644
+index 0000000..9147014
+--- /dev/null
++++ b/evals/skills/static.test.mjs
+@@ -0,0 +1,72 @@
++// Static checks of every skill and agent (002-AC12…AC15): frontmatter, model routing, read-only reviewers, command names.
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync, readdirSync, existsSync } from 'node:fs';
++import { join } from 'node:path';
++import { fileURLToPath } from 'node:url';
++import { parseFrontmatter } from '../../scripts/lib/util.mjs';
++
++const ROOT = fileURLToPath(new URL('../../', import.meta.url));
++const read = rel => readFileSync(join(ROOT, rel), 'utf8');
++const SKILLS = ['spec', 'plan', 'implement', 'verify', 'archive', 'start', 'stop', 'note'];
++const AGENTS = ['spec-reviewer', 'review-ac', 'review-safety', 'review-standards', 'review-tests', 'implementer'];
++const REVIEWERS = AGENTS.filter(a => a !== 'implementer');
++// ADR-0024 / ADR-0032 routing for skills that run in the main session.
++const ROUTING = { spec: ['opus', 'high'], plan: ['opus', 'high'], implement: ['sonnet', 'medium'], verify: ['sonnet', 'medium'],
++  archive: ['sonnet', 'low'], start: ['sonnet', 'low'], stop: ['sonnet', 'low'], note: ['sonnet', 'low'] };
++const GATE_SKILLS = ['spec', 'plan', 'implement', 'verify', 'archive', 'stop'];
++const fm = rel => parseFrontmatter(read(rel)).data;
++const tools = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
++
++test('[002-AC12] every skill and agent declares model, effort, compensates', () => {
++  for (const s of SKILLS) {
++    const rel = `skills/${s}/SKILL.md`;
++    assert.ok(existsSync(join(ROOT, rel)), `${rel} exists`);
++    const d = fm(rel);
++    assert.equal(d.name, s, `${s}: name`);
++    assert.ok(d.description && d.description.length > 20, `${s}: description`);
++    assert.deepEqual([d.model, d.effort], ROUTING[s], `${s}: model/effort per ADR-0024`);
++    assert.ok(d.compensates && d.compensates.length > 10, `${s}: compensates (ADR-0031)`);
++    assert.equal(d['disable-model-invocation'] === 'true', GATE_SKILLS.includes(s), `${s}: disable-model-invocation`);
++    assert.ok(read(rel).split('\n').length < 500, `${s}: under 500 lines`);
++  }
++  for (const a of AGENTS) {
++    const d = fm(`agents/${a}.md`);
++    assert.equal(d.name, a);
++    assert.ok(d.model && d.effort, `${a}: model + effort`);
++    assert.ok(d.description && d.description.length > 20, `${a}: description`);
++  }
++});
++
++test('[002-AC13] reviewers are read-only on opus', () => {
++  for (const a of REVIEWERS) {
++    const d = fm(`agents/${a}.md`);
++    assert.deepEqual(tools(d.tools).sort(), ['Glob', 'Grep', 'Read'], `${a}: tools`);
++    assert.equal(d.model, 'opus', `${a}: model`);
++  }
++});
++
++test('[002-AC6] implementer is sonnet without Agent tool', () => {
++  const d = fm('agents/implementer.md');
++  assert.equal(d.model, 'sonnet');
++  assert.ok(tools(d.tools).length > 0, 'explicit tools list');
++  assert.ok(!tools(d.tools).includes('Agent'), 'cannot spawn agents');
++});
++
++test('[002-AC14] userConfig declares budget and explain_language', () => {
++  const p = JSON.parse(read('.claude-plugin/plugin.json'));
++  assert.equal(p.name, 'aw');
++  assert.deepEqual(p.userConfig.budget.options, ['pro', 'max', 'api']);
++  assert.equal(p.userConfig.budget.default, 'pro');
++  assert.equal(p.userConfig.explain_language.default, 'ru');
++  for (const s of ['implement', 'verify']) assert.match(read(`skills/${s}/SKILL.md`), /\$\{user_config\.explain_language\}/, `${s} reads explain_language`);
++  assert.match(read('skills/verify/SKILL.md'), /\$\{user_config\.budget\}/, 'verify reads budget');
++});
++
++test('[002-AC15] every command named by hooks exists as a skill', () => {
++  const lib = readdirSync(join(ROOT, 'scripts/lib')).map(f => read(`scripts/lib/${f}`)).join('\n');
++  const named = [...lib.matchAll(/\/aw:([a-z-]+)/g)].map(m => m[1]);
++  assert.ok(named.length >= 5, 'hook messages use namespaced commands');
++  for (const n of new Set(named)) assert.ok(existsSync(join(ROOT, `skills/${n}/SKILL.md`)), `/aw:${n} exists`);
++  assert.doesNotMatch(lib, /`\/(spec|plan|implement|verify|archive)\b/, 'no un-namespaced command names left');
++});
+diff --git a/package.json b/package.json
+index c52dc75..0d9d176 100644
+--- a/package.json
++++ b/package.json
+@@ -1,13 +1,13 @@
+ {
+   "name": "agentic-workflow",
+-  "version": "0.1.0",
++  "version": "0.2.0",
+   "private": true,
+   "type": "module",
+   "engines": {
+     "node": ">=20"
+   },
+   "scripts": {
+-    "test": "node --test evals/hooks/*.test.mjs",
++    "test": "node --test evals/hooks/*.test.mjs evals/skills/*.test.mjs",
+     "validate": "claude plugin validate --strict . && claude plugin validate --strict .claude-plugin/plugin.json",
+     "check": "node scripts/check.mjs"
+   }
+diff --git a/scripts/check.mjs b/scripts/check.mjs
+index 9a3f301..6f4a445 100755
+--- a/scripts/check.mjs
++++ b/scripts/check.mjs
+@@ -2,12 +2,26 @@
+ // Structure checks, no model:
+ //   node scripts/check.mjs analyze  NNN [--dir <project>] [--json]   — gate 3: AC ↔ tasks ↔ coverage matrix ↔ R-IDs
+ //   node scripts/check.mjs evidence NNN [--dir <project>] [--json]   — gate 4: every AC proven, ID-named tests exist
++//   node scripts/check.mjs note "<text>" [--dir <project>]          — log a user correction (ADR-0023); .workflow/ is agent-protected
+ // Exit 0 = OK, 1 = problems found, 2 = usage / setup error.
+ import { resolve } from 'node:path';
+ import { analyze, evidenceCheck } from './lib/checks.mjs';
+ import { loadConfig, withDefaults } from './lib/config.mjs';
++import { logEvent, branchInfo } from './lib/util.mjs';
++import { redact } from './lib/prompts.mjs';
+ 
+ const [kind, ...rest] = process.argv.slice(2);
++if (kind === 'note') {
++  const di = rest.indexOf('--dir');
++  const dir = resolve(di >= 0 ? rest[di + 1] : process.cwd());
++  const text = rest.filter((_, i) => i !== di && i !== di + 1).join(' ').trim();
++  if (!text) { console.error('usage: check.mjs note "<what was wrong>" [--dir <project>]'); process.exit(2); }
++  const { config } = loadConfig(dir);
++  const change = config ? branchInfo(dir, withDefaults(config)).change : undefined;
++  logEvent(dir, { event: 'note', source: 'note', rule: 'note', change, detail: redact(text).slice(0, 500) });
++  console.log(`noted${change ? ` for ${change}` : ''}: ${redact(text).slice(0, 80)}`);
++  process.exit(0);
++}
+ const nnn = rest.find(a => /^\d{3}$/.test(a));
+ const di = rest.indexOf('--dir');
+ const json = rest.includes('--json');
+diff --git a/scripts/lib/gates.mjs b/scripts/lib/gates.mjs
+index 1c8f7ee..b75863e 100644
+--- a/scripts/lib/gates.mjs
++++ b/scripts/lib/gates.mjs
+@@ -15,7 +15,7 @@ export function changeStatus(projectDir, nnn, file) {
+   return { dir, status: text === null ? null : (parseFrontmatter(text).data.status || 'draft') };
+ }
+ 
+-const START_HINT = 'Start a feature with `/spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on a `fix/<slug>` branch.';
++const START_HINT = 'Start a feature with `/aw:spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on a `fix/<slug>` branch.';
+ 
+ function sourceGate(rel, projectDir, config) {
+   const b = branchInfo(projectDir, config);
+@@ -35,11 +35,11 @@ function sourceGate(rel, projectDir, config) {
+   const { dir, status } = changeStatus(projectDir, b.change, 'plan.md');
+   if (!dir) {
+     return { decision: 'deny', rule: 'source-gate', change: b.change,
+-      reason: `Feature ${b.change} has no changes/${b.change}-* folder yet. Next: \`/spec ${b.change}\`, then \`/plan ${b.change}\`, and get both approved before writing code.` };
++      reason: `Feature ${b.change} has no changes/${b.change}-* folder yet. Next: \`/aw:spec ${b.change}\`, then \`/aw:plan ${b.change}\`, and get both approved before writing code.` };
+   }
+   if (!FROZEN.includes(status)) {
+     return { decision: 'deny', rule: 'source-gate', change: b.change,
+-      reason: `Feature ${b.change}: plan.md is "${status ?? 'missing'}" — code can be written only after the plan is approved (gate 3). Next: finish \`/plan ${b.change}\` and get the user's approval.` };
++      reason: `Feature ${b.change}: plan.md is "${status ?? 'missing'}" — code can be written only after the plan is approved (gate 3). Next: finish \`/aw:plan ${b.change}\` and get the user's approval.` };
+   }
+   return ALLOW;
+ }
+@@ -177,7 +177,7 @@ export function decideStop(input, { projectDir, config }) {
+     const files = sourceChanges(projectDir, config);
+     if (files.length > 2) {
+       return { decision: 'block', rule: 'fix-too-big', detail: `${files.length} source files`,
+-        reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/spec NNN\`.` };
++        reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/aw:spec NNN\`.` };
+     }
+     return ALLOW;
+   }
+diff --git a/scripts/lib/state.mjs b/scripts/lib/state.mjs
+index 569d9a6..7d0b05b 100644
+--- a/scripts/lib/state.mjs
++++ b/scripts/lib/state.mjs
+@@ -9,16 +9,16 @@ const clip = s => (s.length > MAX_LEN ? s.slice(0, MAX_LEN - 1) + '…' : s);
+ const statusOf = text => (text === null ? null : parseFrontmatter(text).data.status || 'draft');
+ 
+ function nextStep(nnn, specS, planS, tasks, acs, ev) {
+-  if (!specS) return `\`/spec ${nnn}\` — write the feature spec`;
++  if (!specS) return `\`/aw:spec ${nnn}\` — write the feature spec`;
+   if (specS === 'draft') return `finish spec.md and get it approved (gate 2)`;
+-  if (!planS) return `\`/plan ${nnn}\` — write the plan`;
++  if (!planS) return `\`/aw:plan ${nnn}\` — write the plan`;
+   if (planS === 'draft') return `finish plan.md and get it approved (gate 3)`;
+   const open = tasks.filter(t => !t.done);
+-  if (open.length) return `\`/implement ${nnn}\` — continue with ${open[0].id}`;
+-  if (!ev) return `\`/verify ${nnn}\` — prove every AC and fill evidence.md`;
++  if (open.length) return `\`/aw:implement ${nnn}\` — continue with ${open[0].id}`;
++  if (!ev) return `\`/aw:verify ${nnn}\` — prove every AC and fill evidence.md`;
+   const unproven = acs.map(a => a.id).filter(id => ev.find(r => r.ac === id)?.status !== 'ok');
+-  if (unproven.length) return `\`/verify ${nnn}\` — unproven: ${unproven.join(', ')}`;
+-  return `open the PR, then \`/archive ${nnn}\` after merge`;
++  if (unproven.length) return `\`/aw:verify ${nnn}\` — unproven: ${unproven.join(', ')}`;
++  return `open the PR, then \`/aw:archive ${nnn}\` after merge`;
+ }
+ 
+ export function sessionState(input, { projectDir, config, errors = [] }) {
+@@ -31,7 +31,7 @@ export function sessionState(input, { projectDir, config, errors = [] }) {
+   if (b.kind === 'fix') {
+     out.push('Mode: S fix — at most 2 source files, no spec/plan; run the checks before you stop.');
+   } else if (b.kind !== 'work') {
+-    out.push('No active feature. Start one with `/spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on `fix/<slug>`.');
++    out.push('No active feature. Start one with `/aw:spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on `fix/<slug>`.');
+   } else {
+     const nnn = b.change;
+     const dir = findChangeDir(projectDir, nnn);
+diff --git a/skills/archive/SKILL.md b/skills/archive/SKILL.md
+new file mode 100644
+index 0000000..c8bf6f3
+--- /dev/null
++++ b/skills/archive/SKILL.md
+@@ -0,0 +1,32 @@
++---
++name: archive
++description: Close a verified feature — apply its delta to specs/, move changes/NNN-* to changes/archive/, show the retro from .workflow/log.jsonl, and delete the merged local branch. Last step of every feature.
++argument-hint: NNN
++disable-model-invocation: true
++model: sonnet
++effort: low
++compensates: documentation drifts when updating the system truth is left to "later"
++allowed-tools:
++  - Bash(git mv *)
++  - Bash(git add *)
++  - Bash(git commit *)
++  - Bash(git switch *)
++  - Bash(git pull *)
++  - Bash(git fetch *)
++  - Bash(git branch *)
++  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
++---
++
++Feature `$0`.
++
++## Before you start
++`node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs evidence $0` must print OK and evidence.md must be `done`. Otherwise stop: `/aw:verify $0` first.
++
++## Result this command must leave
++1. **System truth updated** — apply the spec's "Delta to specs/" to `specs/<capability>.md`: ADDED → add, MODIFIED → replace, REMOVED → delete. Each spec file says at the top which changes shaped it.
++2. **Folder archived** — `git mv changes/$0-<slug> changes/archive/$0-<slug>`; set spec.md `status: done`; mark the feature done in `tz/features.md` and `PROGRESS.md` when they exist.
++3. **Where it is committed**
++   - feature branch not merged yet (preferred) → commit `chore($0): archive` on it, so the PR carries the archive;
++   - already merged → a short branch `work/<YYYY-MM-DD>-$0-archive` from `branches.base`, commit, and ask the user before pushing it and opening the PR.
++4. **Retro** for the user in `${user_config.explain_language}`, from the lines of `.workflow/log.jsonl` with `"change":"$0"`: how many blocks per rule (source-gate, frozen-artifact, approval, open-tasks …), every `source: auto` correction quoted — ask which were real. Real ones → `/aw:note` them; and say which rung of the ladder (lint → test → hook → note in a folder CLAUDE.md) would stop it next time (ADR-0010, ADR-0016).
++5. **Branch cleanup** — once merged: switch to `branches.base`, pull, `git fetch --prune`, delete the local feature branch with `git branch -d` (never `-D`).
+diff --git a/skills/implement/SKILL.md b/skills/implement/SKILL.md
+new file mode 100644
+index 0000000..ee81769
+--- /dev/null
++++ b/skills/implement/SKILL.md
+@@ -0,0 +1,39 @@
++---
++name: implement
++description: Implement an approved plan task by task — red test commit, code, green commit, tick — delegating mechanical tasks to the aw:implementer agent and re-checking its work, then end with the per-AC report. Run it in a fresh session after gate 3.
++argument-hint: NNN [T3 T4 …]
++disable-model-invocation: true
++model: sonnet
++effort: medium
++compensates: agents stop when work looks done and narrate success from memory; tasks and proof must come from the files
++allowed-tools:
++  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
++  - Bash(git add *)
++  - Bash(git commit *)
++  - Bash(git status *)
++  - Bash(git log *)
++  - Bash(git diff *)
++---
++
++Feature `$0`. Tasks: the ones listed after the number, otherwise every unticked task in order.
++
++## Before you start
++- `changes/$0-*/plan.md` must be `approved`. If it isn't, stop and name the next step (`/aw:plan $0` and the user's approval). Don't touch code.
++- You must be on the feature's `work/…-$0-…` branch.
++- Set a goal for the session: all tasks in `plan.md` ticked and `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs evidence $0` passing — or every gap listed under "Not done" (ADR-0034).
++
++## For each task
++1. Test first: write the test for the task's ACs, named `[$0-ACn] …`, run it, see it fail, commit `test($0): Tn red — [$0-ACn]`.
++2. Code until the test and the checks in `workflow.config.json` (`commands.test`, `commands.typecheck`, `commands.lint` …) pass; commit `feat($0): Tn <what>`.
++3. Tick the task in `plan.md`.
++
++**Delegate** a task to the `aw:implementer` agent when it is mechanical (the plan fully decides it). Brief = `$0` + the task IDs — nothing else; the agent reads the files. Run it in the **foreground** and wait for its result — never in the background: the report needs its outcome. After it returns, **re-run the tests and checks yourself** and read its diff; never relay its claims. If it reports BLOCKED, or a task fails its checks twice, do that task yourself with `/model opus` (ADR-0024).
++
++If a test from a red commit must change later, keep going but record it for the report as `↔ changed test [$0-ACn]: why`.
++
++After two failed corrections from the user on the same thing: suggest `/aw:note`, `/clear`, and restarting from the plan with a sharper prompt (ADR-0035).
++
++## End with the report
++Write it in `${user_config.explain_language}`, using `${CLAUDE_PLUGIN_ROOT}/templates/report.md`, built from `plan.md` and the test results — not from memory:
++every AC (✅ / ⚠️ / ❌), every deviating task (↔), then **Not done** and **Unsure about** (say "nothing" if empty, never omit).
++The Stop hook will not let you end silently while tasks are open. Next step for the user: `/aw:verify $0`.
+diff --git a/skills/note/SKILL.md b/skills/note/SKILL.md
+new file mode 100644
+index 0000000..82cee5b
+--- /dev/null
++++ b/skills/note/SKILL.md
+@@ -0,0 +1,13 @@
++---
++name: note
++description: Record a correction or lesson in the workflow log (source "note") so the retro and /aw:improve can turn it into a lint rule, test, hook or note. Use when the user says something went wrong or should be remembered.
++argument-hint: "what was wrong"
++model: sonnet
++effort: low
++compensates: corrections said in chat are forgotten by the next session
++allowed-tools:
++  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs note *)
++---
++
++Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs note "$ARGUMENTS"` and repeat back in one line what was recorded.
++The log lives in `.workflow/`, which the agent may not edit directly — always go through this script.
+diff --git a/skills/plan/SKILL.md b/skills/plan/SKILL.md
+new file mode 100644
+index 0000000..e48e842
+--- /dev/null
++++ b/skills/plan/SKILL.md
+@@ -0,0 +1,34 @@
++---
++name: plan
++description: Write changes/NNN-*/plan.md for an approved spec — approach, decisions (new ADRs as proposed), tasks with ACs and files, coverage matrix — make `check.mjs analyze` pass, then ask the user to approve (gate 3, the last human gate before code).
++argument-hint: NNN
++disable-model-invocation: true
++model: opus
++effort: high
++compensates: unplanned implementation makes architectural choices silently and leaves ACs without a test
++allowed-tools:
++  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
++  - Bash(git add *)
++  - Bash(git commit *)
++---
++
++Feature `$0`.
++
++## Before you start
++`changes/$0-*/spec.md` must be approved. If it isn't, stop and say: finish `/aw:spec $0` and get the user's approval.
++Read the spec, `specs/`, `docs/adr/README.md`, the project's `CLAUDE.md` and the code the feature touches.
++
++## Result this command must leave
++`changes/$0-*/plan.md`, `status: draft`, from `${CLAUDE_PLUGIN_ROOT}/templates/plan.md`, in English:
++- **Approach** (3–5 sentences) and **Decisions** — each with its why. A decision that is hard to reverse, shapes structure, or picks between real alternatives becomes `docs/adr/NNNN-<slug>.md` with `Status: proposed` (template `docs/adr/0000-template.md`; run `scripts/adr-index.sh` if the project has it).
++- **Contracts** — API, types, events the code will rely on.
++- **Tasks**, one line each: `- [ ] Tn — <what> · AC: $0-AC1, $0-AC2 · files: <paths>`. Small tasks; every task names the ACs it closes and the files it touches.
++- **Coverage matrix** under `## Coverage matrix`: `| AC | Task | Proven by |` — every AC; "Proven by" names the test `[$0-ACn] …` (or the browser walk / API scenario for what a test can't show).
++- **Risks**.
++
++`node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs analyze $0` prints OK — fix the plan until it does.
++
++Then a short summary for the user in `${user_config.explain_language}`: the decisions (and proposed ADRs) in plain words, the task list, and how each AC will be proven. Ask the user to approve («утверждаю»).
++
++## After the user approves
++Set `status: approved` in plan.md (and `Status: accepted` in the proposed ADRs), commit `plan($0): approve`, and tell the user the next step: start a **fresh session** and run `/aw:implement $0` (ADR-0034).
+diff --git a/skills/spec/SKILL.md b/skills/spec/SKILL.md
+new file mode 100644
+index 0000000..d659daa
+--- /dev/null
++++ b/skills/spec/SKILL.md
+@@ -0,0 +1,33 @@
++---
++name: spec
++description: Start a feature — write changes/NNN-slug/spec.md (what and why, ACs in EARS with IDs), ask open questions one at a time, get a fresh read-only review, then ask the user to approve (gate 2). Use for any M/L feature; S fixes go on a fix/ branch instead.
++argument-hint: NNN "short feature description"
++disable-model-invocation: true
++model: opus
++effort: high
++compensates: without a written, reviewed contract the agent fills gaps with plausible business logic before any code exists
++allowed-tools:
++  - Bash(git switch *)
++  - Bash(git add *)
++  - Bash(git commit *)
++---
++
++Feature `$0`: $ARGUMENTS
++
++## Result this command must leave
++- On branch `work/<YYYY-MM-DD>-$0-<slug>` (create it from `branches.base` in `workflow.config.json` if you are elsewhere; `<slug>` = 2–4 kebab-case words).
++- `changes/$0-<slug>/spec.md`, `status: draft`, built from `${CLAUDE_PLUGIN_ROOT}/templates/spec.md`, written in `project.ui_language`:
++  - **Goal** — who gets what, no technology;
++  - **Source** — R-IDs from `tz/TZ.md` / `tz/features.md` when they exist;
++  - **Acceptance criteria** — one line each: `- $0-ACn — <EARS sentence> · R: <R-ID>`; EARS keywords in the same language as the text (ru: КОГДА / ЕСЛИ … ТО / ПОКА / ГДЕ … СИСТЕМА ДОЛЖНА; en: WHEN / IF … THEN / WHILE / WHERE … THE SYSTEM SHALL); cover error, empty and permission states where they apply;
++  - **Must NOT**, **Delta to specs/**, **Open questions**.
++- No open questions left: ask them **one at a time** (AskUserQuestion), write each answer into the spec. What the user doesn't know stays an open question — never invent business rules.
++- The `aw:spec-reviewer` agent has reviewed the spec (pass it the spec path and `tz/TZ.md` if present). Fix blocking findings; keep the optional ones for the user.
++- A short summary for the user in `${user_config.explain_language}`: the ACs, Must NOT, what the reviewer found and what you changed. End by asking the user to approve («утверждаю»).
++
++## After the user approves
++Set `status: approved` (only the status line — the hook refuses anything else and refuses without the user's approval), commit `spec($0): approve`, and say the next step: `/aw:plan $0`.
++
++## Stop instead when
++- The work is S-size (≤2 files, no new screen / API / permission): tell the user to use a `fix/<slug>` branch.
++- The feature isn't in `tz/features.md` while a TZ exists: ask whether to add it via a change request first.
+diff --git a/skills/start/SKILL.md b/skills/start/SKILL.md
+new file mode 100644
+index 0000000..69bd81b
+--- /dev/null
++++ b/skills/start/SKILL.md
+@@ -0,0 +1,18 @@
++---
++name: start
++description: Begin a working session — show where we are (branch, active feature, statuses, current task, next step), what changed since last time, tidy merged branches, propose a plan for today and wait for "go".
++model: sonnet
++effort: low
++compensates: after a break the agent and the user both lose track; state must be re-read from files, not remembered
++allowed-tools:
++  - Bash(git status *)
++  - Bash(git log *)
++  - Bash(git fetch *)
++  - Bash(git branch *)
++---
++
++1. Read `PROGRESS.md` (if any), the active `changes/*/` folders (not `archive/`), and `git log --oneline -10`.
++2. Show the state block the SessionStart hook produced (or rebuild it: branch → feature → spec/plan/evidence status → `done/total` tasks → next step).
++3. `git fetch --prune`, then list local branches already merged into `branches.base`; offer to delete them (`git branch -d`) — only after the user agrees.
++4. Propose today's plan in `${user_config.explain_language}`: 1–3 concrete steps, each naming the command (`/aw:spec`, `/aw:plan`, `/aw:implement`, `/aw:verify`, `/aw:archive`).
++5. Wait for "go". Do nothing else until then.
+diff --git a/skills/stop/SKILL.md b/skills/stop/SKILL.md
+new file mode 100644
+index 0000000..2dc902b
+--- /dev/null
++++ b/skills/stop/SKILL.md
+@@ -0,0 +1,20 @@
++---
++name: stop
++description: End a working session — run the checks, update PROGRESS.md with where we stopped and the next step, propose commits, and push only after the user says go.
++disable-model-invocation: true
++model: sonnet
++effort: low
++compensates: sessions end mid-task and the next one starts blind
++allowed-tools:
++  - Bash(git status *)
++  - Bash(git diff *)
++  - Bash(git log *)
++  - Bash(git add *)
++  - Bash(git commit *)
++---
++
++1. Run the checks from `workflow.config.json` → `commands` (test, typecheck, lint). Report failures as they are.
++2. Update `PROGRESS.md`: date, branch, active feature and its step, what was done this session, **one** next step (the exact command), blockers. Keep it short — details live in `changes/`.
++3. Show `git status` and propose commits (message per logical change). Commit after the user agrees.
++4. Never push to `branches.base` or a protected branch. Pushing the feature branch happens only after the user says go.
++5. If tasks are open, the per-AC report must list them under "Not done" — the Stop hook checks it.
+diff --git a/skills/verify/SKILL.md b/skills/verify/SKILL.md
+new file mode 100644
+index 0000000..0ad8afc
+--- /dev/null
++++ b/skills/verify/SKILL.md
+@@ -0,0 +1,44 @@
++---
++name: verify
++description: Prove every AC of a feature (checks, ID-named tests, browser/API walk with screenshots), fill evidence.md, run the gate-4 review with read-only lenses sized by budget, fix blocking findings, and draft the PR body with the per-AC report.
++argument-hint: NNN
++disable-model-invocation: true
++model: sonnet
++effort: medium
++compensates: claims of "it works" without proof, and self-review that confirms instead of attacks
++allowed-tools:
++  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
++  - Bash(git diff *)
++  - Bash(git log *)
++  - Bash(git add *)
++  - Bash(git commit *)
++---
++
++Feature `$0`. Budget: `${user_config.budget}`. Report language: `${user_config.explain_language}`.
++
++## 1. Proof
++- Run every command in `workflow.config.json` → `commands` (and `quality.e2e` for critical L scenarios). Paste failing lines, don't summarise them.
++- Walk every AC the way `verify.method` says:
++  - `browser` — open the dev server (`verify.dev_server`, `verify.url`) with the browser tool you have, do what the AC describes, save a screenshot per UI-visible AC as `changes/$0-*/evidence/$0-ACn.png`;
++  - `api` — run the request, keep the request/response excerpt in evidence;
++  - `simulator` — the same with the simulator tool; `none` — tests only.
++- If `quality.mutation.paths` exist and the diff touches them, run the mutation tool and list surviving mutants as ⚠️.
++- Write `changes/$0-*/evidence.md` from `${CLAUDE_PLUGIN_ROOT}/templates/evidence.md`: one row per AC, status ✅ / ⚠️ / ❌ and *what* proves it (test name, screenshot path, walk date and steps).
++- `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs evidence $0` must print OK — or every remaining problem goes to "Not done".
++
++## 2. Review (gate 4)
++Save the diff for the reviewers: `git diff <branches.base>...HEAD > changes/$0-*/evidence/review.diff`.
++Run the lenses **in parallel and in the foreground** — all calls in one message, then wait for every result (never in the background: the verdict needs them). Give each the paths of spec.md, plan.md, evidence.md and review.diff:
++
++| budget | M feature | L feature (`size: L` in spec.md) |
++|---|---|---|
++| `pro` | 2 calls: `aw:review-ac` (also apply the Must NOT / security lens) and `aw:review-tests` (also apply the standards lens) | all 4: `aw:review-ac`, `aw:review-safety`, `aw:review-standards`, `aw:review-tests` |
++| `max` / `api` | all 4 | all 4 |
++
++Then verify the findings yourself: keep a finding only if it names `file:line` **and** a failure scenario you can confirm in the code. Blocking = breaks an AC, violates Must NOT, a security/permission hole, or a real bug; the rest is optional (ADR-0033) — list optional ones once, don't add code for cases the spec doesn't require.
++Fix blocking findings the same way as in implement (test first, then code, commit), then run **one** combined lens on the new diff to confirm.
++
++## 3. Report and PR body
++- Per-AC report from `${CLAUDE_PLUGIN_ROOT}/templates/report.md` (✅ / ⚠️ / ❌ / ↔, **Not done**, **Unsure about**).
++- Draft `changes/$0-*/evidence/pr-body.md` in `${user_config.explain_language}`: what and why · how (decisions, ADRs) · per-AC table with evidence links and screenshots · deviations and not done · how to check by hand · risks · files by area (ADR-0030). End with the attribution line your environment requires for PR descriptions.
++- Set evidence.md `status: review` (`done` only when every row is ✅ and the review has no open blocking findings), commit, and ask the user whether to push and open the PR (`gh pr create --base <branches.base> --body-file …`). Push only after the user says go.
+diff --git a/specs/feature-cycle.md b/specs/feature-cycle.md
+new file mode 100644
+index 0000000..28cee5d
+--- /dev/null
++++ b/specs/feature-cycle.md
+@@ -0,0 +1,25 @@
++# Feature cycle — how the commands drive a feature now
++
++Truth about the system (ADR-0003). Changed by: `changes/002-feature-cycle-skills` (ADDED everything below).
++Commands are plugin skills, invoked as `/aw:<name>` (ADR-0040); agents are `aw:<name>`. Settings come from the plugin's
++`userConfig`: `budget` (`pro` default) and `explain_language` (`ru` default) (ADR-0039). Gates are enforced by the hooks in [`gates.md`](gates.md).
++
++| Command | Needs | Leaves behind | Model |
++|---|---|---|---|
++| `/aw:spec NNN "…"` | nothing (S work → told to use `fix/`) | branch `work/<date>-NNN-<slug>`, `changes/NNN-<slug>/spec.md` (draft, EARS ACs with IDs and `R:`), open questions asked one at a time, `aw:spec-reviewer` findings; approved only after the user's «утверждаю» | opus · high |
++| `/aw:plan NNN` | approved spec | `plan.md` (draft): decisions (+ ADRs `proposed`), tasks `Tn · AC · files`, coverage matrix; `check.mjs analyze` OK; approved after the user's approval; next step: fresh session | opus · high |
++| `/aw:implement NNN [Tn…]` | approved plan (otherwise stops) | per task: `test(NNN): Tn red — [NNN-ACn]` → `feat(NNN): Tn …` → tick; mechanical tasks via `aw:implementer` in the foreground, re-checked; per-AC report with «Не сделано» / «Не уверен» | sonnet · medium |
++| `/aw:verify NNN` | implemented tasks | checks run, `evidence.md` per AC (+ screenshots for `browser`), `check.mjs evidence` OK, `evidence/review.diff`, review lenses in parallel (pro: M 2 merged, L 4; max/api: 4), blocking vs optional, `evidence/pr-body.md`; asks before push | sonnet · medium (lenses opus) |
++| `/aw:archive NNN` | evidence `done` | delta applied to `specs/<capability>.md`, folder in `changes/archive/`, commit on the feature branch (or a short archive branch if already merged), retro from the log, merged local branch deleted with `-d` | sonnet · low |
++| `/aw:start` | — | state, merged branches offered for cleanup, plan for today; waits for go | sonnet · low |
++| `/aw:stop` | — | checks, `PROGRESS.md` (one next step), proposed commits; push only after go | sonnet · low |
++| `/aw:note "…"` | — | `source: note` entry via `scripts/check.mjs note` (redacted) | sonnet · low |
++
++## Agents
++| Agent | Tools | Model | Used by |
++|---|---|---|---|
++| `aw:spec-reviewer` | Read, Grep, Glob | opus · high | `/aw:spec` |
++| `aw:review-ac`, `aw:review-safety`, `aw:review-standards`, `aw:review-tests` | Read, Grep, Glob | opus · high | `/aw:verify` |
++| `aw:implementer` | Read, Edit, Write, Bash, Grep, Glob (no Agent) | sonnet · medium | `/aw:implement` |
++
++Review output contract: `## Verdict per AC` (✅ / ❌ / ⛔) then `## Findings` as `[blocking|optional] path:line — scenario`.
+diff --git a/templates/report.md b/templates/report.md
+new file mode 100644
+index 0000000..3992cab
+--- /dev/null
++++ b/templates/report.md
+@@ -0,0 +1,16 @@
++<!-- Completion report (ADR-0009). Built from plan.md + evidence.md, never from memory.
++     Headings follow explain_language: ru → the Russian line, anything else → the English line. -->
++
++## Отчёт по AC / Per-AC report
++| AC | Статус / Status | Доказательство / Evidence |
++|---|---|---|
++| NNN-AC1 | ✅ сделано и доказано / done + proven | test `[NNN-AC1] …`, screenshot `evidence/NNN-AC1.png` |
++| NNN-AC2 | ⚠️ сделано, не проверено / done, not verified | why |
++| NNN-AC3 | ❌ не сделано / not done | why |
++| T4 | ↔ отклонение от плана / deviated from plan | what and why (incl. any red test changed later) |
++
++## Не сделано / Not done
++- nothing — or every open task and unproven AC, with the reason
++
++## Не уверен / Unsure about
++- nothing — or what the reviewer and the user should look at first
