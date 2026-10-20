@@ -15,7 +15,7 @@ export function changeStatus(projectDir, nnn, file) {
   return { dir, status: text === null ? null : (parseFrontmatter(text).data.status || 'draft') };
 }
 
-const START_HINT = 'Start a feature with `/spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on a `fix/<slug>` branch.';
+const START_HINT = 'Start a feature with `/aw:spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on a `fix/<slug>` branch.';
 
 function sourceGate(rel, projectDir, config) {
   const b = branchInfo(projectDir, config);
@@ -35,11 +35,11 @@ function sourceGate(rel, projectDir, config) {
   const { dir, status } = changeStatus(projectDir, b.change, 'plan.md');
   if (!dir) {
     return { decision: 'deny', rule: 'source-gate', change: b.change,
-      reason: `Feature ${b.change} has no changes/${b.change}-* folder yet. Next: \`/spec ${b.change}\`, then \`/plan ${b.change}\`, and get both approved before writing code.` };
+      reason: `Feature ${b.change} has no changes/${b.change}-* folder yet. Next: \`/aw:spec ${b.change}\`, then \`/aw:plan ${b.change}\`, and get both approved before writing code.` };
   }
   if (!FROZEN.includes(status)) {
     return { decision: 'deny', rule: 'source-gate', change: b.change,
-      reason: `Feature ${b.change}: plan.md is "${status ?? 'missing'}" — code can be written only after the plan is approved (gate 3). Next: finish \`/plan ${b.change}\` and get the user's approval.` };
+      reason: `Feature ${b.change}: plan.md is "${status ?? 'missing'}" — code can be written only after the plan is approved (gate 3). Next: finish \`/aw:plan ${b.change}\` and get the user's approval.` };
   }
   return ALLOW;
 }
@@ -177,7 +177,7 @@ export function decideStop(input, { projectDir, config }) {
     const files = sourceChanges(projectDir, config);
     if (files.length > 2) {
       return { decision: 'block', rule: 'fix-too-big', detail: `${files.length} source files`,
-        reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/spec NNN\`.` };
+        reason: `This fix touches ${files.length} source files (${files.slice(0, 5).join(', ')}${files.length > 5 ? ', …' : ''}) — that is M-size work, not an S fix. Tell the user, then either reduce the fix to ≤2 files or move it to a feature with \`/aw:spec NNN\`.` };
     }
     return ALLOW;
   }
