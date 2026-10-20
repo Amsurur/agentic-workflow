@@ -41,7 +41,7 @@ Modify: `.claude-plugin/plugin.json` + `marketplace.json` (name `aw`, `userConfi
 - [x] T4 — Agents: spec-reviewer, 4 review lenses, implementer · AC: 002-AC2, 002-AC6, 002-AC8, 002-AC13 · files: agents/*.md
 - [x] T5 — `templates/report.md` + skill `spec` · AC: 002-AC1, 002-AC2 · files: skills/spec/SKILL.md, templates/report.md
 - [x] T6 — Skill `plan` · AC: 002-AC3 · files: skills/plan/SKILL.md
-- [ ] T7 — Skill `implement` · AC: 002-AC4, 002-AC5, 002-AC6 · files: skills/implement/SKILL.md
+- [x] T7 — Skill `implement` · AC: 002-AC4, 002-AC5, 002-AC6 · files: skills/implement/SKILL.md
 - [ ] T8 — Skill `verify` (evidence, screenshots, review pipeline by budget) · AC: 002-AC7, 002-AC8 · files: skills/verify/SKILL.md
 - [ ] T9 — Skills `archive`, `start`, `stop`, `note` · AC: 002-AC9, 002-AC10, 002-AC11 · files: skills/{archive,start,stop,note}/SKILL.md
 - [ ] T10 — Plugin eval cases for `spec`, `plan`, `note` (deterministic graders, fixtures) and one run `--runs 3 --ablation none` · AC: 002-AC16 · files: evals/spec-*/, evals/plan-*/, evals/note-*/
