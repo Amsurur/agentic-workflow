@@ -7,12 +7,14 @@ model: opus
 effort: high
 compensates: without a written, reviewed contract the agent fills gaps with plausible business logic before any code exists
 allowed-tools:
-  - Bash(git switch *)
+  - Bash(git switch -c *)
   - Bash(git add *)
   - Bash(git commit *)
 ---
 
-Feature `$0`: $ARGUMENTS
+Request: $ARGUMENTS  (feature number `$0`)
+
+For an L feature, think it through at full depth (ultrathink) before writing the ACs (ADR-0024).
 
 ## Result this command must leave
 - On branch `work/<YYYY-MM-DD>-$0-<slug>` (create it from `branches.base` in `workflow.config.json` if you are elsewhere; `<slug>` = 2–4 kebab-case words).

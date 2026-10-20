@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Lens 4: test quality. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
+description: "Lens 4: test quality. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify."
 tools: Read, Grep, Glob
 model: opus
 effort: high

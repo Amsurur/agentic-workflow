@@ -1,6 +1,6 @@
 ---
 name: review-safety
-description: Lens 2: Must NOT, security and permissions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
+description: "Lens 2: Must NOT, security and permissions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify."
 tools: Read, Grep, Glob
 model: opus
 effort: high

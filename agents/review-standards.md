@@ -1,6 +1,6 @@
 ---
 name: review-standards
-description: Lens 3: project standards and decisions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
+description: "Lens 3: project standards and decisions. Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify."
 tools: Read, Grep, Glob
 model: opus
 effort: high

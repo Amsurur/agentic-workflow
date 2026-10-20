@@ -7,8 +7,8 @@ compensates: after a break the agent and the user both lose track; state must be
 allowed-tools:
   - Bash(git status *)
   - Bash(git log *)
-  - Bash(git fetch *)
-  - Bash(git branch *)
+  - Bash(git fetch --prune *)
+  - Bash(git branch --merged *)
 ---
 
 1. Read `PROGRESS.md` (if any), the active `changes/*/` folders (not `archive/`), and `git log --oneline -10`.

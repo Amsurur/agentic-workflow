@@ -1,6 +1,6 @@
 ---
 name: review-ac
-description: Lens 1: does the code do what every acceptance criterion says? Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify.
+description: "Lens 1: does the code do what every acceptance criterion says? Read-only gate-4 review lens over a change's diff, spec and plan — fresh context, never the author's conversation. Used by /aw:verify."
 tools: Read, Grep, Glob
 model: opus
 effort: high

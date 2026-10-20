@@ -27,9 +27,14 @@ Feature `$0`. Tasks: the ones listed after the number, otherwise every unticked 
 2. Code until the test and the checks in `workflow.config.json` (`commands.test`, `commands.typecheck`, `commands.lint` …) pass; commit `feat($0): Tn <what>`.
 3. Tick the task in `plan.md`.
 
-**Delegate** a task to the `aw:implementer` agent when it is mechanical (the plan fully decides it). Brief = `$0` + the task IDs — nothing else; the agent reads the files. Run it in the **foreground** and wait for its result — never in the background: the report needs its outcome. After it returns, **re-run the tests and checks yourself** and read its diff; never relay its claims. If it reports BLOCKED, or a task fails its checks twice, do that task yourself with `/model opus` (ADR-0024).
+**Delegate** a task to the `aw:implementer` agent when it is mechanical (the plan fully decides it). Brief = `$0` + the task IDs — nothing else; the agent reads the files. Run it in the **foreground** and wait for its result — never in the background: the report needs its outcome. After it returns, **re-run the tests and checks yourself** and read its diff; never relay its claims.
 
-If a test from a red commit must change later, keep going but record it for the report as `↔ changed test [$0-ACn]: why`.
+**Model by budget** (`${user_config.budget}`, ADR-0032): on `max` or `api`, give every task to `aw:implementer` with the Agent call's model override `model: opus`. On `pro`, write the code yourself (sonnet) or delegate with the default.
+**Escalation** (ADR-0024): if a task reports BLOCKED or fails its checks twice, call `aw:implementer` again for that task with the model override `model: opus`. If it still fails, stop and list it under "Not done".
+
+If a test from a red commit must change later, or a new test passes before any code (an earlier task already covered it), keep going but record it for the report as `↔ … [$0-ACn]: why`.
+
+Never push, merge, rebase, `reset --hard`, `commit --amend` or `git add -f`, and never write `.workflow/` — the user does pushes after `/aw:verify`.
 
 After two failed corrections from the user on the same thing: suggest `/aw:note`, `/clear`, and restarting from the plan with a sharper prompt (ADR-0035).
 

@@ -1,6 +1,6 @@
 ---
 name: spec-reviewer
-description: Reviews a feature spec.md before the user is asked to approve it (gate 2). Read-only, fresh context — sees the spec and the TZ, never the conversation that produced them. Use from /aw:spec.
+description: "Reviews a feature spec.md before the user is asked to approve it (gate 2). Read-only, fresh context — sees the spec and the TZ, never the conversation that produced them. Use from /aw:spec."
 tools: Read, Grep, Glob
 model: opus
 effort: high

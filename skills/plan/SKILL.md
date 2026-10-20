@@ -18,6 +18,8 @@ Feature `$0`.
 `changes/$0-*/spec.md` must be approved. If it isn't, stop and say: finish `/aw:spec $0` and get the user's approval.
 Read the spec, `specs/`, `docs/adr/README.md`, the project's `CLAUDE.md` and the code the feature touches.
 
+For an L feature (`size: L` in the spec), think it through at full depth (ultrathink) before deciding (ADR-0024).
+
 ## Result this command must leave
 `changes/$0-*/plan.md`, `status: draft`, from `${CLAUDE_PLUGIN_ROOT}/templates/plan.md`, in English:
 - **Approach** (3–5 sentences) and **Decisions** — each with its why. A decision that is hard to reverse, shapes structure, or picks between real alternatives becomes `docs/adr/NNNN-<slug>.md` with `Status: proposed` (template `docs/adr/0000-template.md`; run `scripts/adr-index.sh` if the project has it).

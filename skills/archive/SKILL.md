@@ -10,10 +10,11 @@ allowed-tools:
   - Bash(git mv *)
   - Bash(git add *)
   - Bash(git commit *)
-  - Bash(git switch *)
-  - Bash(git pull *)
-  - Bash(git fetch *)
-  - Bash(git branch *)
+  - Bash(git switch -c *)
+  - Bash(git pull --ff-only *)
+  - Bash(git fetch --prune *)
+  - Bash(git branch -d *)
+  - Bash(git branch --merged *)
   - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
 ---
 
@@ -29,4 +30,4 @@ Feature `$0`.
    - feature branch not merged yet (preferred) → commit `chore($0): archive` on it, so the PR carries the archive;
    - already merged → a short branch `work/<YYYY-MM-DD>-$0-archive` from `branches.base`, commit, and ask the user before pushing it and opening the PR.
 4. **Retro** for the user in `${user_config.explain_language}`, from the lines of `.workflow/log.jsonl` with `"change":"$0"`: how many blocks per rule (source-gate, frozen-artifact, approval, open-tasks …), every `source: auto` correction quoted — ask which were real. Real ones → `/aw:note` them; and say which rung of the ladder (lint → test → hook → note in a folder CLAUDE.md) would stop it next time (ADR-0010, ADR-0016).
-5. **Branch cleanup** — once merged: switch to `branches.base`, pull, `git fetch --prune`, delete the local feature branch with `git branch -d` (never `-D`).
+5. **Branch cleanup** — once merged: switch to `branches.base`, `git pull --ff-only`, `git fetch --prune`, delete the local feature branch with `git branch -d` (never `-D`; if `-d` refuses, the branch isn't merged — stop and tell the user).
