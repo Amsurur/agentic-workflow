@@ -5,7 +5,7 @@ argument-hint: NNN
 disable-model-invocation: true
 model: sonnet
 effort: medium
-compensates: "it works" without proof, and self-review that confirms instead of attacks
+compensates: claims of "it works" without proof, and self-review that confirms instead of attacks
 allowed-tools:
   - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs *)
   - Bash(git diff *)
