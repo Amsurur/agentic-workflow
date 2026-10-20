@@ -40,3 +40,14 @@ test('[001-AC16] correction phrases logged with source auto, prompt unchanged', 
   assert.equal(e.rule, 'correction');
   assert.match(e.detail, /не так/);
 });
+
+test('[002-AC9] auto corrections and approvals carry the active change, so the retro of that feature finds them', () => {
+  const dir = makeRepo({ branch: 'work/2026-10-20-004-cancel-booking' });
+  const script = fileURLToPath(new URL('../../scripts/hook.mjs', import.meta.url));
+  for (const prompt of ['нет, не так — считать от начала записи', 'утверждаю']) {
+    spawnSync(process.execPath, [script, 'UserPromptSubmit'], { input: JSON.stringify({ cwd: dir, session_id: 's', hook_event_name: 'UserPromptSubmit', prompt }),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, encoding: 'utf8' });
+  }
+  const lines = readFileSync(join(dir, '.workflow/log.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(lines.map(l => [l.rule, l.change]).sort(), [['approval', '004'], ['correction', '004']]);
+});
