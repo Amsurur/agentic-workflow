@@ -41,7 +41,7 @@ test('[001-AC9] fix branch over 2 source files → M', () => {
   assert.equal(d.decision, 'block');
   assert.equal(d.rule, 'fix-too-big');
   assert.match(d.reason, /M/);
-  assert.match(d.reason, /\/spec/);
+  assert.match(d.reason, /\/aw:spec/);
   const two = makeRepo({ branch: 'fix/typo', files: { 'src/a.ts': '1', 'src/b.ts': '2', 'docs/x.md': 'd' } });
   assert.equal(decide(two, { last_assistant_message: 'fixed' }).decision, 'allow');
 });

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: note-logs
+description: /aw:note records a source:note entry through the plugin script.
+tags: [note]
+context:
+  scaffold_script: scaffold.sh

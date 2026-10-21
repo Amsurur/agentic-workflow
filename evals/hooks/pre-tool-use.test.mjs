@@ -19,14 +19,14 @@ test('[001-AC3] blocks source write when plan not approved', () => {
   assert.equal(d.rule, 'source-gate');
   assert.match(d.reason, /003/);
   assert.match(d.reason, /draft/);
-  assert.match(d.reason, /\/plan 003/);
+  assert.match(d.reason, /\/aw:plan 003/);
 });
 
 test('[001-AC3] blocks source write when the change folder is missing', () => {
   const dir = makeRepo({ branch: WORK });
   const d = decide(dir, write(dir, 'src/a.ts', 'Edit'));
   assert.equal(d.decision, 'deny');
-  assert.match(d.reason, /\/spec 003/);
+  assert.match(d.reason, /\/aw:spec 003/);
 });
 
 test('[001-AC3] allows source write when the plan is approved', () => {
@@ -44,7 +44,7 @@ test('[001-AC5] blocks source write on dev/main/unknown', () => {
     const dir = makeRepo({ branch });
     const d = decide(dir, write(dir, 'src/a.ts'));
     assert.equal(d.decision, 'deny', branch);
-    assert.match(d.reason, /\/spec/);
+    assert.match(d.reason, /\/aw:spec/);
     assert.match(d.reason, /fix\//);
   }
 });

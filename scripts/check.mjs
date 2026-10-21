@@ -2,12 +2,31 @@
 // Structure checks, no model:
 //   node scripts/check.mjs analyze  NNN [--dir <project>] [--json]   — gate 3: AC ↔ tasks ↔ coverage matrix ↔ R-IDs
 //   node scripts/check.mjs evidence NNN [--dir <project>] [--json]   — gate 4: every AC proven, ID-named tests exist
+//   node scripts/check.mjs note "<text>" [--dir <project>] | note --stdin  — log a user correction (ADR-0023); .workflow/ is agent-protected
 // Exit 0 = OK, 1 = problems found, 2 = usage / setup error.
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { analyze, evidenceCheck } from './lib/checks.mjs';
 import { loadConfig, withDefaults } from './lib/config.mjs';
+import { logEvent, branchInfo } from './lib/util.mjs';
+import { redact } from './lib/prompts.mjs';
 
 const [kind, ...rest] = process.argv.slice(2);
+if (kind === 'note') {
+  // Text comes from stdin with --stdin (safe for any characters), otherwise from the arguments.
+  const stdin = rest.includes('--stdin');
+  const di = stdin ? -1 : rest.indexOf('--dir');
+  const dir = resolve(di >= 0 ? rest[di + 1] : process.cwd());
+  let text;
+  if (stdin) { try { text = readFileSync(0, 'utf8').trim(); } catch { text = ''; } }
+  else text = rest.filter((_, i) => di < 0 || (i !== di && i !== di + 1)).join(' ').trim();
+  if (!text) { console.error('usage: check.mjs note "<what was wrong>" [--dir <project>]   |   check.mjs note --stdin < text'); process.exit(2); }
+  const { config } = loadConfig(dir);
+  const change = config ? branchInfo(dir, withDefaults(config)).change : undefined;
+  logEvent(dir, { event: 'note', source: 'note', rule: 'note', change, detail: redact(text).slice(0, 500) });
+  console.log(`noted${change ? ` for ${change}` : ''}: ${redact(text).slice(0, 80)}`);
+  process.exit(0);
+}
 const nnn = rest.find(a => /^\d{3}$/.test(a));
 const di = rest.indexOf('--dir');
 const json = rest.includes('--json');

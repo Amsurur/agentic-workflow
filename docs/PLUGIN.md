@@ -1,7 +1,7 @@
 # Plugin structure
 
 How the core (ADR-0005) is laid out once it is built. Mechanism choices follow [ADR-0012](adr/0012-mechanism-map.md).
-Built so far (change 001): `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
+Built so far (001 + 002): `skills/` spec, plan, implement, verify, archive, start, stop, note; `agents/` spec-reviewer, review-ac/-safety/-standards/-tests, implementer; plugin name `aw` with `userConfig` (ADR-0039, ADR-0040). From 001: `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
 
 ```
 agentic-workflow/                      # this repo = plugin + its own marketplace
@@ -16,7 +16,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │   ├── spec/                          # step 3: changes/NNN/spec.md + clarify, creates the work/ branch
 │   ├── plan/                          # step 4: plan.md + coverage matrix + proposed ADRs, runs analyze
 │   ├── implement/                     # step 5: TDD loop per task, tick tasks, per-AC report
-│   ├── verify/                        # step 6: runs checks, fills evidence.md, report, calls code-reviewer
+│   ├── verify/                        # step 6: checks, evidence.md, screenshots, review lenses by budget, PR body
 │   ├── archive/                       # step 8: apply delta to specs/, move folder, retro, prune branch
 │   ├── start/  stop/                  # session bookends
 │   ├── improve/                       # ADR-0016: turn the log into proposed ladder fixes (PR)
@@ -27,8 +27,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 ├── agents/                            # isolated contexts (ADR-0015: reviewers are read-only, strongest model)
 │   ├── tz-reviewer.md
 │   ├── spec-reviewer.md
-│   ├── code-reviewer.md
-│   ├── review-lens-*.md               # ADR-0021: ac / must-not+security / standards / tests
+│   ├── review-ac.md · review-safety.md · review-standards.md · review-tests.md  # ADR-0021 lenses, read-only, opus
 │   └── implementer.md                 # ADR-0026: approved mechanical plans; sonnet; escalate to opus on failure
 │
 ├── hooks/
@@ -36,7 +35,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │
 ├── scripts/                           # deterministic checks shared by skills and hooks (Node ≥ 20, no deps) — BUILT (001)
 │   ├── hook.mjs                       # the one hook entry point: `hook.mjs <Event>` (wired in hooks/hooks.json)
-│   ├── check.mjs                      # `check.mjs analyze|evidence NNN [--json]` — gate 3 / gate 4
+│   ├── check.mjs                      # `check.mjs analyze|evidence NNN [--json]` — gate 3 / gate 4; `check.mjs note` — log a correction
 │   ├── adr-index.sh                   # docs/adr/README.md
 │   └── lib/
 │       ├── gates.mjs                  # PreToolUse + Stop decisions (protected, frozen, source gate, silent stop, approval)
@@ -56,7 +55,7 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 ├── templates/                         # files /init-project and the skills copy into projects
 │   ├── CLAUDE.md                      # ≤ ~150 lines skeleton (ADR-0006)
 │   ├── workflow.config.json
-│   ├── TZ.md  spec.md  plan.md  evidence.md  adr.md
+│   ├── TZ.md  spec.md  plan.md  evidence.md  report.md  adr.md
 │   └── settings.json                  # enabledPlugins + extraKnownMarketplaces + permissions deny
 │
 ├── evals/                             # ADR-0022: tests for the workflow itself
@@ -79,13 +78,13 @@ effort: high
 ---
 ```
 
-The per-user budget profile lives in `~/.claude/agentic-workflow.yaml` (`budget: pro | max | api`, ADR-0025).
+The per-user settings are plugin `userConfig` options (ADR-0039): `budget` (`pro | max | api`, default `pro`) and `explain_language` (default `ru`) — asked on enable, changeable in `/config`.
 
 ## How a project gets it
 
 ```bash
 /plugin marketplace add Amsurur/agentic-workflow
-/plugin install agentic-workflow@agentic-workflow
+/plugin install aw@agentic-workflow
 /init-project
 ```
 

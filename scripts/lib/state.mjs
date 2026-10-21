@@ -9,16 +9,16 @@ const clip = s => (s.length > MAX_LEN ? s.slice(0, MAX_LEN - 1) + '…' : s);
 const statusOf = text => (text === null ? null : parseFrontmatter(text).data.status || 'draft');
 
 function nextStep(nnn, specS, planS, tasks, acs, ev) {
-  if (!specS) return `\`/spec ${nnn}\` — write the feature spec`;
+  if (!specS) return `\`/aw:spec ${nnn}\` — write the feature spec`;
   if (specS === 'draft') return `finish spec.md and get it approved (gate 2)`;
-  if (!planS) return `\`/plan ${nnn}\` — write the plan`;
+  if (!planS) return `\`/aw:plan ${nnn}\` — write the plan`;
   if (planS === 'draft') return `finish plan.md and get it approved (gate 3)`;
   const open = tasks.filter(t => !t.done);
-  if (open.length) return `\`/implement ${nnn}\` — continue with ${open[0].id}`;
-  if (!ev) return `\`/verify ${nnn}\` — prove every AC and fill evidence.md`;
+  if (open.length) return `\`/aw:implement ${nnn}\` — continue with ${open[0].id}`;
+  if (!ev) return `\`/aw:verify ${nnn}\` — prove every AC and fill evidence.md`;
   const unproven = acs.map(a => a.id).filter(id => ev.find(r => r.ac === id)?.status !== 'ok');
-  if (unproven.length) return `\`/verify ${nnn}\` — unproven: ${unproven.join(', ')}`;
-  return `open the PR, then \`/archive ${nnn}\` after merge`;
+  if (unproven.length) return `\`/aw:verify ${nnn}\` — unproven: ${unproven.join(', ')}`;
+  return `open the PR, then \`/aw:archive ${nnn}\` after merge`;
 }
 
 export function sessionState(input, { projectDir, config, errors = [] }) {
@@ -31,7 +31,7 @@ export function sessionState(input, { projectDir, config, errors = [] }) {
   if (b.kind === 'fix') {
     out.push('Mode: S fix — at most 2 source files, no spec/plan; run the checks before you stop.');
   } else if (b.kind !== 'work') {
-    out.push('No active feature. Start one with `/spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on `fix/<slug>`.');
+    out.push('No active feature. Start one with `/aw:spec NNN` (branch work/<date>-NNN-<slug>) or an S fix on `fix/<slug>`.');
   } else {
     const nnn = b.change;
     const dir = findChangeDir(projectDir, nnn);

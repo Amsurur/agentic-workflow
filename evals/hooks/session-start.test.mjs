@@ -22,20 +22,20 @@ test('[001-AC11] state block ≤30 lines with branch, change, status, task, next
   assert.match(s, /plan: approved/i);
   assert.match(s, /1\/3/);
   assert.match(s, /T2 — handle taken slot/);
-  assert.match(s, /\/implement 003/);
+  assert.match(s, /\/aw:implement 003/);
   assert.match(s, /compact/);
 });
 
 test('[001-AC11] next step follows the flow', () => {
   const next = base => state(makeRepo({ branch: WORK, base }));
-  assert.match(next({}), /\/spec 003/);
+  assert.match(next({}), /\/aw:spec 003/);
   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']], 'draft') }), /gate 2/i);
-  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]) }), /\/plan 003/);
-  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []) }), /\/verify 003/);
+  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]) }), /\/aw:plan 003/);
+  assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []) }), /\/aw:verify 003/);
   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []),
     [C + 'evidence.md']: evidence('003', [[1, '⚠️', 'no test']]) }), /003-AC1/);
   assert.match(next({ [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', [[1, true, [1]]], []),
-    [C + 'evidence.md']: evidence('003', [[1, '✅', 'test']]) }), /\/archive 003/);
+    [C + 'evidence.md']: evidence('003', [[1, '✅', 'test']]) }), /\/aw:archive 003/);
 });
 
 test('[001-AC11] fix, protected branches and a big plan', () => {

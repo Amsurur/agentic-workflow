@@ -5,6 +5,7 @@ comes out, which gate closes it, and **how you check that the step worked**.
 
 Status markers:
 - ✅ **in the pilot** — already works in PropTech OS, to be moved into the template
+- 🟢 **built** — exists in the plugin (`/aw:…` commands, hooks; see `specs/gates.md`, `specs/feature-cycle.md`)
 - 🆕 **new** — decided (see ADR), not built yet
 - ⏳ **topic N** — to be decided in discussion topic N (see `ROADMAP.md`)
 
@@ -76,7 +77,7 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 
 | | |
 |---|---|
-| **Command** | `/plugin install agentic-workflow` → `/init-project` 🆕 |
+| **Command** | `/plugin install aw@agentic-workflow` 🟢 → `/aw:init-project` 🆕 |
 | **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
 | **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.json`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Output** | project skeleton, first commit |
@@ -145,7 +146,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 | | |
 |---|---|
-| **Command** | `/spec <feature from features.md>` 🆕 (in the pilot: part of `/plan-feature` ✅) |
+| **Command** | `/aw:spec <NNN> "…"` 🟢 (in the pilot: part of `/plan-feature` ✅) |
 | **First** | the agent sizes the work: **S** → no spec, straight to fix + checks (✅ pilot). **M/L** → continue |
 | **Branch** | creates `work/<date>-NNN-slug` from `dev` — one branch per feature, all its sessions ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Agent does** | creates `changes/NNN-slug/spec.md`; then **clarify** — asks you the open questions one at a time and writes the answers into the spec |
@@ -165,7 +166,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 ### ◆ Gate 2 — spec approval
 
-1. `spec-reviewer` 🆕 (fresh context: sees TZ + spec, not the chat): every AC is testable and unambiguous; every AC
+1. `aw:spec-reviewer` 🟢 (fresh context: sees TZ + spec, not the chat): every AC is testable and unambiguous; every AC
    references an R-ID; no technology in the spec; ACs exist for error / empty / permission states; Must NOT is not
    empty; the delta to specs/ is stated.
 2. You read, fix or ask.
@@ -179,7 +180,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 | | |
 |---|---|
-| **Command** | `/plan 003` 🆕 (in the pilot: part of `/plan-feature` ✅) |
+| **Command** | `/aw:plan 003` 🟢 (in the pilot: part of `/plan-feature` ✅) |
 | **Input** | approved `spec.md` + `specs/` + ADRs + project standards |
 | **Agent does** | writes `plan.md`; if a decision is architectural (new library, new pattern, new module boundary) it proposes an ADR ([ADR-0010](adr/0010-adr-and-trap-policy.md)) |
 
@@ -201,7 +202,7 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 ### ◆ Gate 3 — plan approval (the last human gate before code)
 
-1. **analyze** 🆕 — automated consistency check: every AC is in the matrix; every task references an AC; no task
+1. **analyze** 🟢 — automated consistency check: every AC is in the matrix; every task references an AC; no task
    contradicts Must NOT; every referenced existing file exists. IDs and links by script, meaning by agent
    (⏳ topic 4 — exact split).
 2. You read the plan — especially "Decisions" and the "Coverage matrix".
@@ -216,18 +217,18 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 | | |
 |---|---|
-| **Command** | `/implement 003` 🆕 (in the pilot: `/build` ✅) — in a **fresh session** after gate 3, in **auto mode**, with `/goal` = "all tasks ticked and `check.mjs evidence 003` passes" ([ADR-0034](adr/0034-fresh-session-and-goal.md), [ADR-0036](adr/0036-auto-mode-for-implementation.md)) |
+| **Command** | `/aw:implement 003` 🟢 (in the pilot: `/build` ✅) — in a **fresh session** after gate 3, in **auto mode**, with `/goal` = "all tasks ticked and `check.mjs evidence 003` passes" ([ADR-0034](adr/0034-fresh-session-and-goal.md), [ADR-0036](adr/0036-auto-mode-for-implementation.md)) |
 | **Branch** | the feature's `work/<date>-003-slug` (created in step 3); the active change is read from its name |
 | **Loop per task** | integration test for the AC, named `[003-ACn]` → commit `test(003): T3 red` → code (green) → refactor → commands from `workflow.config.json` → commit `feat(003): T3 …` → tick `T3` in `plan.md` ([ADR-0019](adr/0019-test-policy.md)) |
 | **Changing a test** | allowed, but declared in the report as `↔ changed test [003-ACn]: why`; an undeclared change to a red-commit test = unfinished work (Stop hook) |
 | **Who writes code** | the main agent (S, small M, anything coupled) or the `implementer` subagent on sonnet when the plan is approved and the work is mechanical; the brief is file references, and the orchestrator re-runs the checks itself ([ADR-0026](adr/0026-orchestration-rules.md)). A task that fails twice or is `BLOCKED` is retried on opus ([ADR-0024](adr/0024-model-routing.md)) |
 
 Automatic protection (hooks):
-- 🆕 **source gate** ([ADR-0014](adr/0014-gate-hooks.md)): on `work/…-NNN-…` source writes need `changes/NNN/plan.md` with `status: approved`; `fix/…` is allowed (S); `dev`/`main` and other branches are blocked
-- 🆕 **frozen artifacts**: approved TZ / spec / plan bodies can't be edited (task ticks and Log stay writable)
+- 🟢 **source gate** ([ADR-0014](adr/0014-gate-hooks.md)): on `work/…-NNN-…` source writes need `changes/NNN/plan.md` with `status: approved`; `fix/…` is allowed (S); `dev`/`main` and other branches are blocked
+- 🟢 **frozen artifacts**: approved TZ / spec / plan bodies can't be edited (task ticks and Log stay writable)
 - ✅ block writes to protected paths (`paths.protected` + permissions deny)
 - fast per-file checks after every write; full typecheck + tests at each task commit and in the Stop hook
-- 🆕 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
+- 🟢 **SessionStart hook** — after startup, resume or **compaction** re-injects: active change, current task, next step ([ADR-0008](adr/0008-session-state-in-files.md))
 - ✅ lint module boundaries (stack profile)
 
 **Session rule:** after two failed corrections on the same issue — `/note` it, `/clear`, restart from the plan with a sharper prompt ([ADR-0035](adr/0035-two-corrections-then-clear.md)).
@@ -240,7 +241,7 @@ Automatic protection (hooks):
 
 | | |
 |---|---|
-| **Command** | `/verify 003` 🆕 |
+| **Command** | `/aw:verify 003` 🟢 |
 | **Agent does** | runs every command from `workflow.config.json` (e2e included for critical L scenarios); finds tests by ID `[003-ACn]`; runs mutation testing if the diff touches `quality.mutation.paths` ([ADR-0020](adr/0020-mutation-testing.md)); verifies per stack profile — **web**: a browser walk of each AC; **backend**: API scenarios; **mobile**: simulator; fills `evidence.md` |
 | **Output** | `evidence.md` (per AC: how proven, date, result; plus typecheck, lint, tests, permissions) and the **completion report** |
 
@@ -255,12 +256,12 @@ Automatic protection (hooks):
 
 followed by **"Not done"** and **"Unsure about"** — always present, may say "nothing".
 
-A **Stop hook** 🆕 prevents a silent ending: while tasks are unticked or ACs unproven, the agent is sent back to finish
+A **Stop hook** 🟢 prevents a silent ending: while tasks are unticked or ACs unproven, the agent is sent back to finish
 or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md)).
 
 ### ◆ Gate 4 — review and "done"
 
-1. Review pipeline 🆕 ([ADR-0021](adr/0021-review-pipeline.md)) — **adversarial, fresh context, read-only, strongest model** ([ADR-0015](adr/0015-reviewer-agents.md));
+1. Review pipeline 🟢 ([ADR-0021](adr/0021-review-pipeline.md)) — **adversarial, fresh context, read-only, strongest model** ([ADR-0015](adr/0015-reviewer-agents.md));
    sees the diff + spec + plan + Must NOT, **not the chat or the author's reasoning**:
    ```
    4 lenses in parallel: AC conformance · Must NOT / security / permissions · standards · test quality
@@ -283,14 +284,14 @@ PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅.
 The PR explains the change in full ([ADR-0030](adr/0030-pr-as-explanation.md)) 🆕:
 - written in the user's language — Russian by default ([ADR-0037](adr/0037-russian-pr-and-artifacts.md));
 - **body**, generated from `spec.md` + the completion report: what and why · how (decisions, ADRs) · **per-AC table with evidence** · deviations and "Not done" · how to check by hand · risks · files by area;
-- **a screenshot per UI-visible AC** from the `/verify` browser walk, stored in `changes/NNN/evidence/` and linked from the PR;
+- **a screenshot per UI-visible AC** from the `/aw:verify` browser walk, stored in `changes/NNN/evidence/` and linked from the PR;
 - **an Artifact walkthrough** for L features, or on demand with `/explain-change NNN`.
 
 ## Step 8. Archive — update the truth about the system
 
 | | |
 |---|---|
-| **Command** | `/archive 003` 🆕 |
+| **Command** | `/aw:archive 003` 🟢 |
 | **Agent does** | applies the delta from `spec.md` to `specs/<capability>.md` (ADDED → add, MODIFIED → replace, REMOVED → delete); moves `changes/003-…` to `changes/archive/`; marks the feature in `features.md` and `PROGRESS.md`; runs the **retro** over `.workflow/log.jsonl` for this feature ([ADR-0016](adr/0016-improvement-loop.md)); deletes the merged local branch and prunes ([ADR-0013](adr/0013-branch-policy.md)) |
 | **How to check** | `specs/` describes the system as it works now; `changes/` contains only features in progress |
 
@@ -325,7 +326,7 @@ The per-user `budget:` profile (`pro` default) sets how many review lenses and e
 
 | Size | What | Steps |
 |---|---|---|
-| **S** | ≤2 files, no new screen/API/permission | branch `fix/<slug>` → fix → checks. No folder in `changes/`. If it grows past 2 files the Stop hook says "this is M — run `/spec`" |
+| **S** | ≤2 files, no new screen/API/permission | branch `fix/<slug>` → fix → checks. No folder in `changes/`. If it grows past 2 files the Stop hook says "this is M — run `/aw:spec`" |
 | **M** | feature inside existing parts | steps 3–8, gates 2–4 |
 | **L** | new flow, many screens, real-time, permissions | steps 3–8 + separate spec-auditor + full walk of every AC |
 

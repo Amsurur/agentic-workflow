@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: spec-creates-draft
+description: /aw:spec writes a draft spec with EARS ACs, IDs and sources on a feature branch, without self-approving.
+tags: [spec]
+context:
+  scaffold_script: scaffold.sh

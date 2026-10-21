@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, CONFIG_FILE } from './lib/config.mjs';
-import { logEvent, toRel } from './lib/util.mjs';
+import { logEvent, toRel, branchInfo } from './lib/util.mjs';
 import { decidePreToolUse, decideStop } from './lib/gates.mjs';
 import { sessionState } from './lib/state.mjs';
 import { detectCorrection, detectApproval } from './lib/prompts.mjs';
@@ -30,14 +30,15 @@ const HANDLERS = {
   // The user sent a message: log likely corrections. Never changes or blocks the prompt.
   // An explicit approval is remembered (session + time) so the agent may set a document to approved (001-AC18).
   UserPromptSubmit(input, ctx) {
+    const change = branchInfo(ctx.projectDir, ctx.config).change;
     if (detectApproval(input.prompt)) {
       const file = join(ctx.projectDir, APPROVALS_FILE);
       mkdirSync(join(file, '..'), { recursive: true });
       writeFileSync(file, JSON.stringify({ session_id: input.session_id ?? null, ts: Date.now() }));
-      logEvent(ctx.projectDir, { event: 'UserPromptSubmit', source: 'user', rule: 'approval', decision: 'recorded' });
+      logEvent(ctx.projectDir, { event: 'UserPromptSubmit', source: 'user', rule: 'approval', decision: 'recorded', change });
     }
     const hit = detectCorrection(input.prompt);
-    return hit ? { log: { source: 'auto', rule: 'correction', pattern: hit.pattern, detail: hit.excerpt } } : null;
+    return hit ? { log: { source: 'auto', rule: 'correction', pattern: hit.pattern, change, detail: hit.excerpt } } : null;
   },
 };
 
