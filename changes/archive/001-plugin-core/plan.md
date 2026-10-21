@@ -136,3 +136,4 @@ Implementation on `budget: pro`: sonnet · medium, mechanical tasks T1–T11 can
 ## Log
 - 2026-10-18 — gate 3 passed: plan approved by the user (D1 Node ≥ 20, D2 JSON config / ADR-0038 accepted).
 - 2026-10-19 — gate 4 review (4 lenses) found blocking gaps; user approved scope addition T13–T17 and AC18 ("go, да"). Plan re-approved.
+- 2026-10-20 — all tasks T1–T17 done; evidence complete; change 001 closed.

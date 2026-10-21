@@ -19,8 +19,8 @@
 - Eval tooling: `claude plugin eval` vs skill-creator evals vs a small runner (when building).
 
 ## Build — next
-1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1).
-1b. Feature-cycle skills + agents + userConfig + plugin evals → change 002 (v0.2).
+1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1) — **done 2026-10-20**.
+1b. Feature-cycle skills + agents + userConfig + plugin evals → change 002 (v0.2) — 15/16 ACs proven; AC7 (browser screenshots) moves to the 003 sandbox.
 1c. `/aw:init-project` + `web` profile + `/aw:discover`, `/aw:write-tz`, `/aw:review-tz`, `/aw:workflow-guide` → change 003.
 
 ## Proposals waiting for the user

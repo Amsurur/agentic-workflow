@@ -1,5 +1,5 @@
 ---
-status: approved        # draft → approved → in-progress → review → done
+status: done        # draft → approved → in-progress → review → done
 size: L
 branch: work/2026-10-18-001-plugin-core
 created: 2026-10-18
@@ -70,3 +70,4 @@ L: новое ядро, много файлов, гейты.
 - 2026-10-18 — spec создан. Ждёт гейта 2 (утверждение spec) и ответов на открытые вопросы.
 - 2026-10-18 — гейт 2 пройден: spec утверждён пользователем. Открытые вопросы закрыты: Node.js ≥ 20 без зависимостей; `workflow.config.json` (ADR-0038); CI в GitHub Actions.
 - 2026-10-19 — по итогам review (гейт 4) пользователь утвердил расширение рамок («go, да»): AC18 (агент не может сам утвердить свой план), упрощение скриптов (20 файлов → ~10, поведение то же), исправление найденных дыр, памятка `docs/GUIDE.ru.md`. Повторно утверждено пользователем 2026-10-19.
+- 2026-10-20 — done: all 18 ACs proven (AC2 checked live by the user, AC17 by CI on PR #5).
