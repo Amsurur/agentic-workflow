@@ -15,7 +15,7 @@ change: "002"
 |---|---|---|
 | 002-AC1 | ✅ | live check by the user on 2026-10-21 in a real Claude Code session: `/aw:spec 003 …` created the branch and spec.md, asked open questions **one at a time**; plus eval `spec-creates-draft` 3/3 (branch via `git switch -c`, draft, EARS AC with ID and `R:`) |
 | 002-AC2 | ✅ | live check by the user on 2026-10-21: `aw:spec-reviewer` ran and its findings were shown before the approval request; after «утверждаю» the spec became `approved` and `/aw:plan 003` was named; plus eval: real reviewer call 3/3 |
-| 002-AC3 | ⚠️ | eval `plan-passes-analyze` 3/3 (real `check.mjs analyze` on the result). **Not shown:** an architectural decision becoming an ADR `proposed` (the fixture feature had none) |
+| 002-AC3 | ✅ | live check by the user on 2026-10-21: `/aw:plan 003` wrote plan.md, passed `check.mjs analyze`, and turned an architectural decision into a new `docs/adr/` file with `Status: proposed`; plus eval `plan-passes-analyze` 3/3 |
 | 002-AC4 | ✅ | walk: `/aw:implement 003` on a draft plan stopped, named `/aw:plan 003` + approval, touched no code |
 | 002-AC5 | ✅ | walk: red → green → tick per task, per-AC report in Russian with «Не сделано» / «Не уверен»; the skill now asks for ↔ when a test passes before code (seen on T2) |
 | 002-AC6 | ⚠️ | test `[002-AC6] implementer is sonnet without Agent tool` (also no `Task`, no `/model opus`, budget read); walk: delegation in the foreground + own re-check. **Not exercised:** the opus escalation after BLOCKED / two failures |
@@ -41,7 +41,7 @@ change: "002"
 - Changed tests: hook tests now expect `/aw:` names (ADR-0040); `[002-AC6]` and `[002-AC12]` tightened after review.
 
 ## Not done
-- 002-AC3 (ADR proposed), 002-AC6 (opus escalation), 002-AC7 (browser screenshots), 002-AC8 (4 lenses for L/max) — proposed to prove in the 003 sandbox (a web app, an L feature).
+- 002-AC6 (opus escalation) and 002-AC8 (4 lenses for L) — walks below; 002-AC7 (browser screenshots) needs a web app → 003 sandbox.
 - Optional review findings kept for later: eval grader `analyze-ok` reads only the trace in the real runner; `git add/commit *` still pre-approved (a hook on Bash is planned).
 
 ## Unsure about
