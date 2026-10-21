@@ -13,8 +13,8 @@ change: "002"
 ## Evidence
 | AC | Status | Evidence |
 |---|---|---|
-| 002-AC1 | ⚠️ | eval `spec-creates-draft` 3/3: branch via real `git switch -c`, draft spec, EARS AC with ID and `R:`. **Not shown:** asking open questions one at a time (the eval forbids questions) → user check below |
-| 002-AC2 | ⚠️ | eval: a real `aw:spec-reviewer` call before the approval request in 3/3; self-approval is blocked by the 001 hook (AC18). **Not shown:** the full human flow → user check below |
+| 002-AC1 | ✅ | live check by the user on 2026-10-21 in a real Claude Code session: `/aw:spec 003 …` created the branch and spec.md, asked open questions **one at a time**; plus eval `spec-creates-draft` 3/3 (branch via `git switch -c`, draft, EARS AC with ID and `R:`) |
+| 002-AC2 | ✅ | live check by the user on 2026-10-21: `aw:spec-reviewer` ran and its findings were shown before the approval request; after «утверждаю» the spec became `approved` and `/aw:plan 003` was named; plus eval: real reviewer call 3/3 |
 | 002-AC3 | ⚠️ | eval `plan-passes-analyze` 3/3 (real `check.mjs analyze` on the result). **Not shown:** an architectural decision becoming an ADR `proposed` (the fixture feature had none) |
 | 002-AC4 | ✅ | walk: `/aw:implement 003` on a draft plan stopped, named `/aw:plan 003` + approval, touched no code |
 | 002-AC5 | ✅ | walk: red → green → tick per task, per-AC report in Russian with «Не сделано» / «Не уверен»; the skill now asks for ↔ when a test passes before code (seen on T2) |
@@ -41,14 +41,13 @@ change: "002"
 - Changed tests: hook tests now expect `/aw:` names (ADR-0040); `[002-AC6]` and `[002-AC12]` tightened after review.
 
 ## Not done
-- 002-AC1, 002-AC2 human parts — user check below (5 minutes).
 - 002-AC3 (ADR proposed), 002-AC6 (opus escalation), 002-AC7 (browser screenshots), 002-AC8 (4 lenses for L/max) — proposed to prove in the 003 sandbox (a web app, an L feature).
 - Optional review findings kept for later: eval grader `analyze-ok` reads only the trace in the real runner; `git add/commit *` still pre-approved (a hook on Bash is planned).
 
 ## Unsure about
 - Whether `${user_config.explain_language}` is substituted when the plugin is loaded with `--plugin-dir` (the walk agent once wrote "Default is ru"); via `/plugin install` Claude Code asks for the values.
 
-## User check for 002-AC1 / 002-AC2 (5 minutes)
+## User check for 002-AC1 / 002-AC2 — done 2026-10-21 (both ok)
 ```bash
 cd /tmp && rm -rf aw-spec-try && mkdir aw-spec-try && cd aw-spec-try && git init -q -b main && cp ~/Desktop/Projects/agentic-workflow/templates/workflow.config.json . && sed -i '' 's/"dev"/"main"/' workflow.config.json && git add -A && git commit -qm init
 claude --plugin-dir ~/Desktop/Projects/agentic-workflow
