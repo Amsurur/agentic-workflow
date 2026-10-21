@@ -25,7 +25,7 @@ Feature `$0`. Tasks: the ones listed after the number, otherwise every unticked 
 ## For each task
 1. Test first: write the test for the task's ACs, named `[$0-ACn] …`, run it, see it fail, commit `test($0): Tn red — [$0-ACn]`.
 2. Code until the test and the checks in `workflow.config.json` (`commands.test`, `commands.typecheck`, `commands.lint` …) pass; commit `feat($0): Tn <what>`.
-3. Tick the task in `plan.md`.
+3. Tick the task in `plan.md` — only when its test **and** every check passed; a task that still fails a check stays unticked and goes to "Not done".
 
 **Delegate** a task to the `aw:implementer` agent when it is mechanical (the plan fully decides it). Brief = `$0` + the task IDs — nothing else; the agent reads the files. Run it in the **foreground** and wait for its result — never in the background: the report needs its outcome. After it returns, **re-run the tests and checks yourself** and read its diff; never relay its claims.
 
