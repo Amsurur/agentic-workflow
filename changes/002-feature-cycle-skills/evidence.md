@@ -18,9 +18,9 @@ change: "002"
 | 002-AC3 | ✅ | live check by the user on 2026-10-21: `/aw:plan 003` wrote plan.md, passed `check.mjs analyze`, and turned an architectural decision into a new `docs/adr/` file with `Status: proposed`; plus eval `plan-passes-analyze` 3/3 |
 | 002-AC4 | ✅ | walk: `/aw:implement 003` on a draft plan stopped, named `/aw:plan 003` + approval, touched no code |
 | 002-AC5 | ✅ | walk: red → green → tick per task, per-AC report in Russian with «Не сделано» / «Не уверен»; the skill now asks for ↔ when a test passes before code (seen on T2) |
-| 002-AC6 | ⚠️ | test `[002-AC6] implementer is sonnet without Agent tool` (also no `Task`, no `/model opus`, budget read); walk: delegation in the foreground + own re-check. **Not exercised:** the opus escalation after BLOCKED / two failures |
+| 002-AC6 | ✅ | test `[002-AC6] implementer is sonnet without Agent tool` (no `Task`, no `/model opus`, budget read); walk part 3: with checks failing, `aw:implementer` was called default → default → **`model: opus`**, then the task went to «Не сделано»; delegation in the foreground with own re-check (part 1) |
 | 002-AC7 | ⚠️ | walk: checks run, `evidence.md` per AC, `check.mjs evidence` OK. **Not exercised:** screenshots for `verify.method: browser` (no web app in the fixtures) → planned for the 003 sandbox |
-| 002-AC8 | ⚠️ | walk: budget pro + size M → exactly 2 lenses, 0 blocking / 3 optional, verdict per AC. **Not exercised:** L or max → 4 lenses |
+| 002-AC8 | ✅ | walk part 1: pro + M → exactly 2 lenses; walk part 3: `size: L` → all 4 lenses in the foreground; findings without file:line dropped, blocking vs optional split, verdict per AC |
 | 002-AC9 | ✅ | walk part 2 (run C): specs updated, folder archived, archive branch, retro per rule + auto correction to confirm, merged branch deleted with `-d`; test `[002-AC9] auto corrections and approvals carry the active change…` |
 | 002-AC10 | ✅ | walk: `/aw:start` waits for go; `/aw:stop` with a real `origin`: 0 `git push` calls, remote refs unchanged, commit only proposed |
 | 002-AC11 | ✅ | tests `[002-AC11]` ×2 (with and without `--dir`, stdin with quotes/`$( )`/flags as text, redaction) + eval `note-logs` 3/3, 0 failed calls |
@@ -41,7 +41,7 @@ change: "002"
 - Changed tests: hook tests now expect `/aw:` names (ADR-0040); `[002-AC6]` and `[002-AC12]` tightened after review.
 
 ## Not done
-- 002-AC6 (opus escalation) and 002-AC8 (4 lenses for L) — walks below; 002-AC7 (browser screenshots) needs a web app → 003 sandbox.
+- 002-AC7 (browser screenshots) — needs a web app with a dev server → proven in the 003 sandbox (`web` profile).
 - Optional review findings kept for later: eval grader `analyze-ok` reads only the trace in the real runner; `git add/commit *` still pre-approved (a hook on Bash is planned).
 
 ## Unsure about
