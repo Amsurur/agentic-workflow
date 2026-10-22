@@ -72,7 +72,7 @@ function approvalGate(rel, abs, input, projectDir, current, next) {
   if (rel.toLowerCase() === 'tz/tz.md') { // the TZ is approved only when it is clean, whatever the user said (003-AC14)
     const { problems } = checkTz(projectDir, { forApproval: true, tzText: next });
     if (problems.length) {
-      return { decision: 'deny', rule: 'approval', reason: `\`${rel}\` can't be approved yet — \`node scripts/check.mjs tz --for-approval\` finds ${problems.length} problem(s): ${problems.join('; ')}. Fix them (draft first), get the TZ reviewed, then ask the user to approve.` };
+      return { decision: 'deny', rule: 'approval', reason: `\`${rel}\` can't be approved yet — \`node scripts/check.mjs tz --for-approval\` finds ${problems.length} problem(s): ${problems.join('; ')}. Fix them (draft first), get the TZ reviewed with \`/aw:review-tz\`, then ask the user to approve.` };
     }
   }
   if (userApproved(projectDir, abs, input.session_id)) return ALLOW;
