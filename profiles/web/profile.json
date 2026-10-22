@@ -1,0 +1,36 @@
+{
+  "name": "web",
+  "description": "Web front-end: Vite / React / Next style projects with a package.json.",
+  "config": {
+    "verify": { "method": "browser" },
+    "paths": {
+      "source": ["src/"],
+      "tests": ["src/", "e2e/"],
+      "protected": [".env", ".env.*", "dist/", "node_modules/"],
+      "generated": ["docs/WORKFLOW.md"]
+    },
+    "quality": { "e2e": null, "mutation": null },
+    "packages": []
+  },
+  "scripts": {
+    "typecheck": "typecheck",
+    "lint": "lint",
+    "test": "test",
+    "build": "build"
+  },
+  "dev_scripts": ["dev", "start"],
+  "test_runners": {
+    "vitest": "vitest run {file}",
+    "jest": "jest {file}"
+  },
+  "default_urls": { "vite": "http://localhost:5173", "default": "http://localhost:3000" },
+  "mcp": {
+    "browser": { "command": "npx", "args": ["@playwright/mcp@latest"] },
+    "figma": { "type": "http", "url": "https://mcp.figma.com/mcp" }
+  },
+  "lsp_plugin": "typescript-lsp@claude-plugins-official",
+  "playwright": { "package": "@playwright/test", "browsers": "playwright install chromium" },
+  "claude_md": {
+    "stack": "Web front-end. Check UI changes in the browser (`verify.method: browser`); a visible AC needs a screenshot."
+  }
+}
