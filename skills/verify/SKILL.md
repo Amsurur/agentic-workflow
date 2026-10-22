@@ -19,7 +19,10 @@ Feature `$0`. Budget: `${user_config.budget}`. Report language: `${user_config.e
 ## 1. Proof
 - Run every command in `workflow.config.json` → `commands` (and `quality.e2e` for critical L scenarios). Paste failing lines, don't summarise them.
 - Walk every AC the way `verify.method` says:
-  - `browser` — open the dev server (`verify.dev_server`, `verify.url`) with the browser tool you have, do what the AC describes, save a screenshot per UI-visible AC as `changes/$0-*/evidence/$0-ACn.png`;
+  - `browser` — screenshots follow `verify.screenshots`:
+    - `playwright` — for every UI-visible AC (one that names something on screen) write a short Playwright script: open `verify.url` (start `verify.dev_server` if it isn't running), do what the AC describes, `page.screenshot({ path: 'changes/$0-*/evidence/$0-ACn.png' })`. It may double as an e2e test named `[$0-ACn] …` under `paths.tests` (`e2e/`);
+    - `none` — visible ACs get ⚠️ "нет скриншота" in evidence; walk them with a browser tool only if you have one;
+    - a browser tool of the session (if any) is an extra for what the script can't reach, not a replacement;
   - `api` — run the request, keep the request/response excerpt in evidence;
   - `simulator` — the same with the simulator tool; `none` — tests only.
 - If `quality.mutation.paths` exist and the diff touches them, run the mutation tool and list surviving mutants as ⚠️.
