@@ -1,10 +1,13 @@
 // SessionStart state block (ADR-0008): where we are and what comes next, ≤ 30 lines.
 import { join } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { branchInfo, parseFrontmatter } from './util.mjs';
 import { findChangeDir, readIf, parseTasks, parseEvidence, parseAcLines } from './artifacts.mjs';
 
 const MAX_LINES = 30;
 const MAX_LEN = 200;
+const GUIDE_MARKER = '.workflow/local/guide-shown';
+const GUIDE_HINT = 'New here? `/aw:workflow-guide` — an interactive guide: what is in progress and what to run next.';
 const clip = s => (s.length > MAX_LEN ? s.slice(0, MAX_LEN - 1) + '…' : s);
 const statusOf = text => (text === null ? null : parseFrontmatter(text).data.status || 'draft');
 
@@ -52,5 +55,12 @@ export function sessionState(input, { projectDir, config, errors = [] }) {
     out.push(`Next: ${nextStep(nnn, specS, planS, tasks, acs, ev)}`);
     out.push('State lives in the files above — re-read plan.md before continuing.');
   }
-  return out.slice(0, MAX_LINES).map(clip).join('\n');
+  // One-time hint (003-AC17, D5): shown when the marker is absent, the marker is written right away.
+  const marker = join(projectDir, GUIDE_MARKER);
+  let lines = out.slice(0, MAX_LINES);
+  if (!existsSync(marker)) {
+    lines = [...out.slice(0, MAX_LINES - 1), GUIDE_HINT];
+    try { mkdirSync(join(marker, '..'), { recursive: true }); writeFileSync(marker, new Date().toISOString() + '\n'); } catch { /* read-only: the hint may repeat */ }
+  }
+  return lines.map(clip).join('\n');
 }
