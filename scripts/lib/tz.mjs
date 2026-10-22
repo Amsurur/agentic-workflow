@@ -49,9 +49,8 @@ export function parseFeatures(text) {
   }));
 }
 
-/** @returns {{missing:boolean, problems:string[], assumptions:number, openQuestions:number}} */
-export function checkTz(projectDir, { forApproval = false } = {}) {
-  const tzText = readIf(join(projectDir, 'tz/TZ.md'));
+/** `tzText` overrides the file (the text about to be written). @returns {{missing:boolean, problems:string[], assumptions:number, openQuestions:number}} */
+export function checkTz(projectDir, { forApproval = false, tzText = readIf(join(projectDir, 'tz/TZ.md')) } = {}) {
   if (tzText === null) return { missing: true, problems: ['tz/TZ.md is missing'], assumptions: 0, openQuestions: 0 };
   const tz = parseTz(tzText);
   const problems = [];

@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { loadConfig } from './config.mjs';
 import { findChangeDir, readIf, parseAcLines, parseTasks, parseMatrix, parseEvidence } from './artifacts.mjs';
 import { matchesAny } from './util.mjs';
+import { parseTz } from './tz.mjs';
 
 function load(projectDir, nnn) {
   const dir = findChangeDir(projectDir, nnn);
@@ -23,12 +24,15 @@ export function analyze(projectDir, nnn) {
   if (problems.length) return problems;
   const acs = parseAcLines(specT), tasks = parseTasks(planT), matrix = parseMatrix(planT);
   const acIds = new Set(acs.map(a => a.id)), taskIds = new Set(tasks.map(t => t.id));
+  const tzText = readIf(join(projectDir, 'tz/TZ.md'));
+  const tzIds = tzText === null ? null : new Set(parseTz(tzText).requirements.map(r => r.id));
   const seen = new Set();
   if (!acs.length) problems.push('spec.md has no AC lines (format: `- NNN-ACn — … · R: R-007`)');
   for (const a of acs) {
     if (seen.has(a.id)) problems.push(`${a.id}: duplicate AC id`);
     seen.add(a.id);
     if (!a.refs.length) problems.push(`${a.id}: no \`R:\` source`);
+    if (tzIds) for (const r of a.refs) if (/^R-\d+$/.test(r) && !tzIds.has(r)) problems.push(`${a.id}: ${r} is not in tz/TZ.md`); // ADR / AC refs are not TZ ids
     if (!tasks.some(t => t.acs.includes(a.id))) problems.push(`${a.id}: no task closes it`);
     if (!matrix.some(m => m.ac === a.id)) problems.push(`${a.id}: missing from the coverage matrix`);
   }

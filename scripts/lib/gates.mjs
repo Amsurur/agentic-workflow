@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { statSync } from 'node:fs';
 import { branchInfo, changedFiles, toRel, matchesAny, parseFrontmatter, FROZEN } from './util.mjs';
 import { findChangeDir, readIf, parseTasks } from './artifacts.mjs';
+import { checkTz } from './tz.mjs';
 
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 const ALLOW = { decision: 'allow' };
@@ -67,6 +68,12 @@ function approvalGate(rel, abs, input, projectDir, current, next) {
   }
   if (frozenPart(current) !== frozenPart(next) || logHeadings(current) !== logHeadings(next)) {
     return { decision: 'deny', rule: 'approval', reason: `Approving \`${rel}\` may change only the status line — this edit also changes the content. Save the content change as draft, then ask the user to approve that version.` };
+  }
+  if (rel.toLowerCase() === 'tz/tz.md') { // the TZ is approved only when it is clean, whatever the user said (003-AC14)
+    const { problems } = checkTz(projectDir, { forApproval: true, tzText: next });
+    if (problems.length) {
+      return { decision: 'deny', rule: 'approval', reason: `\`${rel}\` can't be approved yet — \`node scripts/check.mjs tz --for-approval\` finds ${problems.length} problem(s): ${problems.join('; ')}. Fix them (draft first), get the TZ reviewed, then ask the user to approve.` };
+    }
   }
   if (userApproved(projectDir, abs, input.session_id)) return ALLOW;
   return { decision: 'deny', rule: 'approval', reason: `Only the user approves \`${rel}\`. ${ask} If you change the document again, it needs a fresh approval.` };
