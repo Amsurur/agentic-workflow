@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { sessionState } from '../../scripts/lib/state.mjs';
 import { loadConfig } from '../../scripts/lib/config.mjs';
 import { makeRepo, spec, plan, evidence } from './helpers.mjs';
@@ -50,4 +52,24 @@ test('[001-AC11] fix, protected branches and a big plan', () => {
 test('[001-AC11] config problems are surfaced', () => {
   const dir = makeRepo({ config: { version: 1, project: { name: 'x', type: 'tv', ui_language: 'ru' }, commands: {}, paths: { source: ['src/'] } } });
   assert.match(state(dir), /workflow\.config\.json/);
+});
+
+test('[003-AC17] guide hint is shown once and the marker is written', () => {
+  const dir = makeRepo({ branch: 'main' });
+  const marker = join(dir, '.workflow/local/guide-shown');
+  assert.equal(existsSync(marker), false);
+  const first = state(dir, 'startup');
+  assert.match(first, /\/aw:workflow-guide/);
+  assert.equal(existsSync(marker), true, 'marker written at once');
+  const second = state(dir, 'resume');
+  assert.doesNotMatch(second, /workflow-guide/);
+  // Within the limits even with a huge plan; no config → no hint and no marker.
+  const many = Array.from({ length: 60 }, (_, i) => [i + 1, false, [1], 'task '.repeat(30)]);
+  const big = state(makeRepo({ branch: WORK, base: { [C + 'spec.md']: spec('003', [[1, 'R-1']]), [C + 'plan.md']: plan('003', many, []) } }));
+  assert.match(big, /workflow-guide/);
+  assert.ok(lines(big) <= 30);
+  assert.ok(big.split('\n').every(l => l.length <= 200));
+  const bare = makeRepo({ config: null });
+  assert.doesNotMatch(state(bare), /workflow-guide/);
+  assert.equal(existsSync(join(bare, '.workflow/local/guide-shown')), false);
 });
