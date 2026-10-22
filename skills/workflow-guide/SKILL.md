@@ -7,7 +7,6 @@ compensates: a newcomer doesn't know the commands or where the project stands, a
 allowed-tools:
   - Bash(git status *)
   - Bash(git log *)
-  - Bash(git branch *)
 ---
 
 Talk to the user in `${user_config.explain_language}`. Keep it short — a few lines per answer, not a manual.
