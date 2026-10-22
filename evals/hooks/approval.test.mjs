@@ -92,6 +92,9 @@ test('[003-AC14] TZ approval denied while check tz --for-approval has problems',
   const clean = makeRepo({ branch: WORK, base: { 'tz/TZ.md': TZ_TEMPLATE, 'tz/features.md': FEATURES } });
   record(clean, 's1', Date.now() + 1000);
   assert.equal(approveTz(clean).decision, 'allow', 'no problems + user approval');
+  // /aw:review-tz sets status and version in one edit; the version line is frontmatter, not content.
+  const both = { tool_name: 'Edit', tool_input: { file_path: join(clean, 'tz/TZ.md'), old_string: 'status: draft\nversion: 0.1', new_string: 'status: approved\nversion: 1.0' } };
+  assert.equal(pre(clean, both).decision, 'allow', 'status + version in one approving edit');
 
   // The problems are those of the text that would be written, e.g. a Write of the full approved TZ.
   const w = { tool_name: 'Write', tool_input: { file_path: join(clean, 'tz/TZ.md'), content: dirty.replace('status: draft', 'status: approved') } };
