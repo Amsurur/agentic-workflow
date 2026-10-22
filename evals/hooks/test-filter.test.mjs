@@ -121,7 +121,7 @@ test('[003-AC6] filter keeps failures and summary for vitest, jest, node:test, p
   assert.equal(r.code, 1);
   assert.match(r.out, /FAIL  src\/b\.test\.ts > b > rejects a taken slot/);
   assert.match(r.out, /expected 'free' to be 'taken'/);
-  assert.match(r.out, /Tests {6}1 failed \| 4 passed/);
+  assert.match(r.out, /Tests {2}1 failed \| 4 passed/);
   assert.doesNotMatch(r.out, /a\.test\.ts \(2 tests\)/);
   assert.doesNotMatch(r.out, /RUN/);
 
@@ -156,7 +156,7 @@ test('[003-AC6] filter keeps failures and summary for vitest, jest, node:test, p
   // Green runs: just the summary, exit code 0.
   r = filtered('vok.txt', VITEST_OK, 0);
   assert.equal(r.code, 0);
-  assert.match(r.out, /Tests {6}5 passed \(5\)/);
+  assert.match(r.out, /Tests {2}5 passed \(5\)/);
   assert.doesNotMatch(r.out, /a\.test\.ts/);
 });
 

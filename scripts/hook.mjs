@@ -6,14 +6,18 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig, CONFIG_FILE } from './lib/config.mjs';
 import { logEvent, toRel, branchInfo } from './lib/util.mjs';
-import { decidePreToolUse, decideStop } from './lib/gates.mjs';
+import { decidePreToolUse, decideStop, wrapTestCommand } from './lib/gates.mjs';
 import { sessionState } from './lib/state.mjs';
 import { detectCorrection, detectApproval } from './lib/prompts.mjs';
 import { APPROVALS_FILE } from './lib/gates.mjs';
 
 const HANDLERS = {
-  // Before Write / Edit / MultiEdit / NotebookEdit: protected paths, frozen artifacts, source gate.
+  // Before Bash: wrap the test command. Before Write / Edit / MultiEdit / NotebookEdit: protected paths, frozen artifacts, source gate.
   PreToolUse(input, ctx) {
+    if (input.tool_name === 'Bash') { // test command → output filter; no permissionDecision, the user's settings still apply (ADR-0041)
+      const updatedInput = wrapTestCommand(input, ctx);
+      return updatedInput ? { stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput } }) } : null;
+    }
     const d = decidePreToolUse(input, ctx);
     if (d.decision !== 'deny') return null;
     const file = input.tool_input?.file_path || input.tool_input?.notebook_path;

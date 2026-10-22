@@ -1,5 +1,6 @@
 // Gate decisions (ADR-0014). Pure logic over the project's files and git state; hook entry points only do I/O.
-import { join } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { statSync } from 'node:fs';
 import { branchInfo, changedFiles, toRel, matchesAny, parseFrontmatter, FROZEN } from './util.mjs';
 import { findChangeDir, readIf, parseTasks } from './artifacts.mjs';
@@ -194,4 +195,29 @@ export function decideStop(input, { projectDir, config }) {
   const list = open.map(t => `${t.id} — ${t.text}`).join('; ');
   return { decision: 'block', rule: 'open-tasks', change: b.change, detail: `open: ${open.map(t => t.id).join(', ')}`,
     reason: `${who} cannot stop silently: feature ${b.change} has open tasks: ${list}. Either finish them (tick each in plan.md after its commit), or end with the per-AC report and list every open task under a "Not done" heading with the reason (ADR-0009).` };
+}
+
+// ── Bash: test output filter (ADR-0041) ─────────────────────────────────────
+const SAFE_ARG = /^[\w./@+-]+$/;
+const SHELL_OPS = /[;&|<>`$()\\\n"'*?{}~!#]/;
+const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+function isTestCommand(cmd, commands = {}) {
+  if (typeof commands.test === 'string' && cmd === commands.test.trim()) return true;
+  const t = commands.test_one;
+  if (typeof t !== 'string' || t.split('{file}').length !== 2) return false;
+  const [pre, post] = t.trim().split('{file}');
+  if (!cmd.startsWith(pre) || !cmd.endsWith(post) || cmd.length < pre.length + post.length) return false;
+  return SAFE_ARG.test(cmd.slice(pre.length, cmd.length - post.length));
+}
+
+/** The Bash tool_input with the test command wrapped by the filter, or null when the command isn't the project's test command. */
+export function wrapTestCommand(input, { config }) {
+  if (!config || input?.tool_name !== 'Bash') return null;
+  const ti = input.tool_input || {};
+  const cmd = typeof ti.command === 'string' ? ti.command.trim() : '';
+  if (!cmd || cmd.includes('test-filter.mjs') || SHELL_OPS.test(cmd) || !isTestCommand(cmd, config.commands)) return null;
+  const root = process.env.CLAUDE_PLUGIN_ROOT || PLUGIN_ROOT;
+  const script = `${root}/scripts/test-filter.mjs`;
+  return { ...ti, command: `node ${/^[\w./@+-]+$/.test(script) ? script : `'${script.replace(/'/g, `'\\''`)}'`} -- ${cmd}` };
 }
