@@ -74,3 +74,30 @@ test('[001-AC18] approving cannot change the content in the same edit', () => {
   assert.match(both.reason, /only the status/i);
   assert.equal(pre(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, PLAN), content: draft.replace('status: draft', 'status: approved') } }).decision, 'allow', 'status-only change after approval');
 });
+
+const TZ_TEMPLATE = readFileSync(fileURLToPath(new URL('../../templates/TZ.md', import.meta.url)), 'utf8');
+const FEATURES = readFileSync(fileURLToPath(new URL('../../templates/features.md', import.meta.url)), 'utf8');
+const approveTz = dir => pre(dir, { tool_name: 'Edit', tool_input: { file_path: join(dir, 'tz/TZ.md'), old_string: 'status: draft', new_string: 'status: approved' } });
+
+test('[003-AC14] TZ approval denied while check tz --for-approval has problems', () => {
+  const dirty = TZ_TEMPLATE.replace('(D: 4)', '[ASSUMPTION]').replace('## 9. Открытые вопросы\n\n(нет)', '## 9. Открытые вопросы\n\n- Какой срок?');
+  const dir = makeRepo({ branch: WORK, base: { 'tz/TZ.md': dirty, 'tz/features.md': FEATURES } });
+  record(dir, 's1', Date.now() + 1000); // the user said «утверждаю»
+  let d = approveTz(dir);
+  assert.equal(d.decision, 'deny', 'denied even though the user approved');
+  assert.equal(d.rule, 'approval');
+  assert.match(d.reason, /1 \[ASSUMPTION\]/);
+  assert.match(d.reason, /1 open question/);
+
+  const clean = makeRepo({ branch: WORK, base: { 'tz/TZ.md': TZ_TEMPLATE, 'tz/features.md': FEATURES } });
+  record(clean, 's1', Date.now() + 1000);
+  assert.equal(approveTz(clean).decision, 'allow', 'no problems + user approval');
+
+  // The problems are those of the text that would be written, e.g. a Write of the full approved TZ.
+  const w = { tool_name: 'Write', tool_input: { file_path: join(clean, 'tz/TZ.md'), content: dirty.replace('status: draft', 'status: approved') } };
+  assert.equal(pre(clean, w).decision, 'deny');
+  // A broken features.md also blocks it.
+  const noFeat = makeRepo({ branch: WORK, base: { 'tz/TZ.md': TZ_TEMPLATE } });
+  record(noFeat, 's1', Date.now() + 1000);
+  assert.match(approveTz(noFeat).reason, /features\.md is missing/);
+});
