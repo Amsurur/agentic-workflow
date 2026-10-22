@@ -89,3 +89,34 @@ test('[002-AC13] agent frontmatter is valid simple YAML (descriptions with ": " 
     assert.ok(!/: /.test(value) || /^["'].*["']$/.test(value), `${a}: quote the description`);
   }
 });
+
+// ── change 003: setup and TZ skills (ADR-0024 + ADR-0042) ────────────────────
+const NEW_SKILLS = ['init-project', 'discover', 'write-tz', 'review-tz', 'workflow-guide'];
+const NEW_ROUTING = { discover: ['opus', 'high'], 'write-tz': ['opus', 'high'], 'review-tz': ['sonnet', 'medium'],
+  'init-project': ['sonnet', 'low'], 'workflow-guide': ['sonnet', 'low'] };
+const NEW_GATED = ['init-project', 'write-tz', 'review-tz'];
+
+test('[003-AC19] new skills and tz-reviewer follow routing and read-only rules', () => {
+  for (const s of NEW_SKILLS) {
+    const rel = `skills/${s}/SKILL.md`;
+    assert.ok(existsSync(join(ROOT, rel)), `${rel} exists`);
+    const d = fm(rel);
+    assert.equal(d.name, s, `${s}: name`);
+    assert.ok(d.description && d.description.length > 20, `${s}: description`);
+    assert.deepEqual([d.model, d.effort], NEW_ROUTING[s], `${s}: model/effort per ADR-0024 + ADR-0042`);
+    assert.ok(d.compensates && d.compensates.length > 10, `${s}: compensates (ADR-0031)`);
+    assert.equal(d['disable-model-invocation'] === 'true', NEW_GATED.includes(s), `${s}: disable-model-invocation`);
+    assert.ok(read(rel).split('\n').length < 500, `${s}: under 500 lines`);
+    const head = read(rel).split('---')[1];
+    const RISKY = /Bash\(git (branch|pull|switch|push|reset|merge|rebase|tag) \*\)|Bash\(git push|Bash\(git reset|--force|-f\b|-D\b|Bash\(gh api|Bash\(npm (i|install)|Bash\(npx/;
+    assert.doesNotMatch(head, RISKY, `${s}: allowed-tools too broad`);
+  }
+  const d = fm('agents/tz-reviewer.md');
+  assert.equal(d.name, 'tz-reviewer');
+  assert.deepEqual(tools(d.tools).sort(), ['Glob', 'Grep', 'Read'], 'tz-reviewer: read-only');
+  assert.deepEqual([d.model, d.effort], ['opus', 'high']);
+  assert.ok(d.compensates && d.compensates.length > 10, 'tz-reviewer: compensates');
+  const line = read('agents/tz-reviewer.md').split('\n').find(l => l.startsWith('description:')).slice('description:'.length).trim();
+  assert.ok(!/: /.test(line) || /^["'].*["']$/.test(line), 'tz-reviewer: quote the description');
+  for (const s of NEW_SKILLS) assert.match(read(`skills/${s}/SKILL.md`), /\$\{user_config\.explain_language\}|ui_language/, `${s} reads a language setting`);
+});
