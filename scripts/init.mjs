@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Project skeleton for a new project (003). Never overwrites: creates what is missing, merges .gitignore / settings / .mcp.json, skips the rest.
-//   node scripts/init.mjs --profile web --name <n> --ui <lang> --base <branch> [--tz client <path>|none] [--mcp browser,figma]
+//   node scripts/init.mjs --profile web --name <n> --ui <lang> --base <branch> [--tz client <path>|none] [--mcp browser,figma|none]
 //                         [--screenshots playwright|none] [--dir <project>] [--json]
 // Missing values are read from an existing workflow.config.json. Never installs anything: it only prints next steps.
 import { resolve, join, dirname, basename } from 'node:path';
@@ -19,7 +19,7 @@ const json = argv.includes('--json');
 const dir = resolve(flag('dir') || process.cwd());
 const tzMode = flag('tz');
 const tzPath = tzMode === 'client' ? argv[argv.indexOf('--tz') + 2] : undefined;
-const mcpNames = (flag('mcp') || '').split(',').map(s => s.trim()).filter(Boolean);
+const mcpNames = (flag('mcp') || '').split(',').map(s => s.trim()).filter(s => s && s !== 'none'); // `--mcp none` = no servers
 const shots = flag('screenshots');
 if (shots !== undefined && !['playwright', 'none'].includes(shots)) die('--screenshots: playwright | none');
 if (tzMode !== undefined && !['client', 'none'].includes(tzMode)) die('--tz: client <path> | none');
