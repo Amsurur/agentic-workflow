@@ -77,6 +77,10 @@ test('[003-AC3] mcp.json has only chosen servers with env refs; none chosen → 
   const none = empty();
   init(none);
   assert.ok(!existsSync(join(none, '.mcp.json')));
+  // Found in the Barbershop walk: the skill passed `--mcp none` for "no servers" and the script refused it.
+  const word = empty();
+  init(word, '--mcp', 'none');
+  assert.ok(!existsSync(join(word, '.mcp.json')), '--mcp none = no servers');
   const some = empty();
   init(some, '--mcp', 'figma');
   const m = JSON.parse(read(some, '.mcp.json'));
