@@ -22,7 +22,7 @@ Talk to the user in `${user_config.explain_language}`.
   1. project type — only `web` exists; `backend`, `mobile`, `monorepo` → say "not available yet" and stop if the user needs one;
   2. project name;
   3. `ui_language` (the language of UI texts, the TZ and specs);
-  4. base branch (default `main`);
+  4. base branch — offer the current branch (default `main`) and "another one" as two options (a one-option question is rejected by the tool);
   5. does the client already have a TZ? If yes → its file path (it is copied unchanged into `tz/inputs/`);
   6. which of the profile's recommended MCP servers to enable (`browser`, `figma`; none is fine — then no `.mcp.json`);
   7. Playwright screenshots for `/aw:verify`: yes / no.
