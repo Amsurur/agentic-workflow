@@ -13,3 +13,15 @@ Checked from the outside after each step: files in the sandbox + the session tra
 - First commit asked first → `d2b60a1 chore: init agentic workflow`; not pushed. Next step named: `/aw:discover`. · 003-AC1
 - **Defect found:** the agent first passed `--mcp none`; `init.mjs` rejected it (exit 2) and the agent retried without the flag. Fixed: `3a8193b` (red test) → `25b517f` (`--mcp none` = no servers).
 - Not seen yet: the one-time `/aw:workflow-guide` hint — the session started before `workflow.config.json` existed, so the hook was inactive; expected on the next session start. · 003-AC17
+- **Defect found (minor):** the base-branch question had one option; AskUserQuestion rejected it and the agent took `main` without asking. Fixed in the skill text: `49a6c60` (two options: current branch / another one).
+
+## Guide — `/clear` + `/aw:workflow-guide` (2026-11-08, run by the user)
+- SessionStart (`clear`) printed once: "New here? `/aw:workflow-guide` — an interactive guide …"; marker `.workflow/local/guide-shown` written. · 003-AC17
+- `/aw:workflow-guide` (sonnet) read the files and answered: branch `main`, no TZ, no active feature → next step `/aw:discover`. · 003-AC18
+
+## Step 1 — `/aw:discover`, first run (2026-11-08, run by the user, interrupted)
+- `tz/inputs/` empty → the agent stopped and asked for the idea first; saved the user's line as `tz/inputs/idea.md`. · 003-AC9
+- **One question at a time** (12 AskUserQuestion calls, sections 1 → 8 in checklist order). The user answered 4 and said "Don't know" to 8.
+- Every "Don't know" became a "Спросить клиента" item; **no answer was suggested or invented**. The section "Ответ" lines hold only facts from the idea file or the user's answers. · 003-AC9
+- `tz/discovery.md` saved after each section. The session ended while the section 8 question was open → sections 8–9 are still empty. This is the expected interrupted state, and a re-run must ask only those. · 003-AC9
+- **Finding (optional):** `templates/discovery.md` headings are Russian while `ui_language: en` → a mixed-language file. `check.mjs tz` reads TZ sections by number, so nothing breaks; English templates are a later improvement.
