@@ -87,6 +87,13 @@
         },
         "url": {
           "type": "string"
+        },
+        "screenshots": {
+          "enum": [
+            "playwright",
+            "none"
+          ],
+          "description": "How /verify takes screenshots of visible ACs: Playwright script, or none (visible ACs get a warning)."
         }
       },
       "description": "How /verify proves ACs: browser walk, API scenarios, simulator, or none."

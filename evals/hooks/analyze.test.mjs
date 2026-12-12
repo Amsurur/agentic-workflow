@@ -59,3 +59,15 @@ test('[001-AC13] evidence-check reports unproven ACs and missing tests', () => {
   const none = makeRepo({ base });
   assert.match(evidenceCheck(none, '003', loadConfig(none).config).join('\n'), /evidence\.md is missing/);
 });
+
+test('[003-AC15] analyze reports R-IDs missing from the TZ and ignores ADR refs', () => {
+  const tzText = '---\nstatus: approved\nversion: 1.0\n---\n\n## 5. Функциональные требования\n\n- R-007 [MVP] — a (D: 1)\n- R-008 [later] — b (D: 1)\n';
+  const s = spec('003', [[1, 'R-007, ADR-0004, 002-AC7'], [2, 'R-099, R-008']]);
+  const dir = makeRepo({ base: { [C + 'spec.md']: s, [C + 'plan.md']: goodPlan, 'tz/TZ.md': tzText } });
+  const p = analyze(dir, '003');
+  assert.deepEqual(p, ['003-AC2: R-099 is not in tz/TZ.md']);
+  assert.match(cli('analyze', dir, '003').out, /R-099/);
+  // No TZ in the project: R-IDs are not checked (they may be free text sources).
+  const none = makeRepo({ base: { [C + 'spec.md']: s, [C + 'plan.md']: goodPlan } });
+  assert.deepEqual(analyze(none, '003'), []);
+});

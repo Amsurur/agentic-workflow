@@ -2,11 +2,14 @@
 // Structure checks, no model:
 //   node scripts/check.mjs analyze  NNN [--dir <project>] [--json]   — gate 3: AC ↔ tasks ↔ coverage matrix ↔ R-IDs
 //   node scripts/check.mjs evidence NNN [--dir <project>] [--json]   — gate 4: every AC proven, ID-named tests exist
+//   node scripts/check.mjs doctor [--dir <project>] [--json]         — config valid, skeleton folders exist, every non-template command runs (OK/FAIL/SKIP)
+//   node scripts/check.mjs tz [--for-approval] [--dir <project>] [--json] — TZ structure, R-IDs, features.md; with --for-approval assumptions and open questions are problems
 //   node scripts/check.mjs note "<text>" [--dir <project>] | note --stdin  — log a user correction (ADR-0023); .workflow/ is agent-protected
 // Exit 0 = OK, 1 = problems found, 2 = usage / setup error.
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { analyze, evidenceCheck } from './lib/checks.mjs';
+import { analyze, evidenceCheck, doctor } from './lib/checks.mjs';
+import { checkTz } from './lib/tz.mjs';
 import { loadConfig, withDefaults } from './lib/config.mjs';
 import { logEvent, branchInfo } from './lib/util.mjs';
 import { redact } from './lib/prompts.mjs';
@@ -27,12 +30,33 @@ if (kind === 'note') {
   console.log(`noted${change ? ` for ${change}` : ''}: ${redact(text).slice(0, 80)}`);
   process.exit(0);
 }
+if (kind === 'doctor') {
+  const di = rest.indexOf('--dir');
+  const items = doctor(resolve(di >= 0 ? rest[di + 1] : process.cwd()));
+  const ok = !items.some(i => i.status === 'FAIL');
+  if (rest.includes('--json')) console.log(JSON.stringify({ check: 'doctor', ok, items }));
+  else for (const i of items) console.log(`${i.status.padEnd(4)}  ${i.item}${i.detail ? ' — ' + i.detail : ''}`);
+  process.exit(ok ? 0 : 1);
+}
+if (kind === 'tz') {
+  const di = rest.indexOf('--dir');
+  const r = checkTz(resolve(di >= 0 ? rest[di + 1] : process.cwd()), { forApproval: rest.includes('--for-approval') });
+  if (r.missing) { console.error('tz/TZ.md not found — run `/aw:write-tz` first'); process.exit(2); }
+  const ok = r.problems.length === 0;
+  if (rest.includes('--json')) console.log(JSON.stringify({ check: 'tz', ok, problems: r.problems, assumptions: r.assumptions, openQuestions: r.openQuestions }));
+  else {
+    console.log(ok ? 'tz: OK' : `tz: ${r.problems.length} problem(s)`);
+    for (const p of r.problems) console.log('  - ' + p);
+    console.log(`assumptions: ${r.assumptions} · open questions: ${r.openQuestions}`);
+  }
+  process.exit(ok ? 0 : 1);
+}
 const nnn = rest.find(a => /^\d{3}$/.test(a));
 const di = rest.indexOf('--dir');
 const json = rest.includes('--json');
 const projectDir = resolve(di >= 0 ? rest[di + 1] : process.cwd());
 if (!['analyze', 'evidence'].includes(kind) || !nnn) {
-  console.error('usage: check.mjs analyze|evidence NNN [--dir <project>] [--json]');
+  console.error('usage: check.mjs analyze|evidence NNN | tz | doctor [--dir <project>] [--json]');
   process.exit(2);
 }
 let problems;

@@ -1,8 +1,11 @@
 // Gate 3 "analyze" and gate 4 "evidence-check" (ADR-0004, ADR-0019): structure checks, no model.
 import { join } from 'node:path';
-import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { loadConfig } from './config.mjs';
 import { findChangeDir, readIf, parseAcLines, parseTasks, parseMatrix, parseEvidence } from './artifacts.mjs';
 import { matchesAny } from './util.mjs';
+import { parseTz } from './tz.mjs';
 
 function load(projectDir, nnn) {
   const dir = findChangeDir(projectDir, nnn);
@@ -21,12 +24,15 @@ export function analyze(projectDir, nnn) {
   if (problems.length) return problems;
   const acs = parseAcLines(specT), tasks = parseTasks(planT), matrix = parseMatrix(planT);
   const acIds = new Set(acs.map(a => a.id)), taskIds = new Set(tasks.map(t => t.id));
+  const tzText = readIf(join(projectDir, 'tz/TZ.md'));
+  const tzIds = tzText === null ? null : new Set(parseTz(tzText).requirements.map(r => r.id));
   const seen = new Set();
   if (!acs.length) problems.push('spec.md has no AC lines (format: `- NNN-ACn — … · R: R-007`)');
   for (const a of acs) {
     if (seen.has(a.id)) problems.push(`${a.id}: duplicate AC id`);
     seen.add(a.id);
     if (!a.refs.length) problems.push(`${a.id}: no \`R:\` source`);
+    if (tzIds) for (const r of a.refs) if (/^R-\d+$/.test(r) && !tzIds.has(r)) problems.push(`${a.id}: ${r} is not in tz/TZ.md`); // ADR / AC refs are not TZ ids
     if (!tasks.some(t => t.acs.includes(a.id))) problems.push(`${a.id}: no task closes it`);
     if (!matrix.some(m => m.ac === a.id)) problems.push(`${a.id}: missing from the coverage matrix`);
   }
@@ -96,4 +102,28 @@ export function evidenceCheck(projectDir, nnn, config) {
     }
   }
   return problems;
+}
+
+// ── doctor (ADR-0043): is the project set up and do its commands run? ─────────
+export const SKELETON = ['tz/inputs', 'specs', 'changes/archive', 'docs/adr'];
+
+/** @returns {{status:'OK'|'FAIL'|'SKIP', item:string, detail?:string}[]} */
+export function doctor(projectDir, { timeoutMs = 300000 } = {}) {
+  const { config, errors } = loadConfig(projectDir);
+  if (!config) return [{ status: 'FAIL', item: 'config', detail: errors.length ? errors.join('; ') : 'workflow.config.json not found — run init-project' }];
+  const items = [errors.length ? { status: 'FAIL', item: 'config', detail: errors.join('; ') } : { status: 'OK', item: 'config' }];
+  for (const d of SKELETON) items.push(existsSync(join(projectDir, d)) ? { status: 'OK', item: d } : { status: 'FAIL', item: d, detail: 'folder missing' });
+  for (const [name, cmd] of Object.entries(config.commands || {})) {
+    const item = `command ${name}`;
+    if (typeof cmd !== 'string' || !cmd.trim()) { items.push({ status: 'SKIP', item, detail: 'empty' }); continue; }
+    if (cmd.includes('{file}')) { items.push({ status: 'SKIP', item, detail: 'template ({file})' }); continue; }
+    const r = spawnSync(cmd, { cwd: projectDir, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+    if (r.error?.code === 'ETIMEDOUT') items.push({ status: 'FAIL', item, detail: `timed out after ${Math.round(timeoutMs / 1000)}s: ${cmd}` });
+    else if (r.status === 0) items.push({ status: 'OK', item, detail: cmd });
+    else {
+      const tail = ((r.stderr || '') + (r.stdout || '')).trim().split('\n').slice(-3).join(' | ').slice(0, 300);
+      items.push({ status: 'FAIL', item, detail: `exit ${r.status ?? r.signal}: ${cmd}${tail ? ' — ' + tail : ''}` });
+    }
+  }
+  return items;
 }

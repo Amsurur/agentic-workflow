@@ -5,6 +5,7 @@ import { join } from 'node:path';
 export const CONFIG_FILE = 'workflow.config.json';
 const TYPES = ['web', 'backend', 'mobile', 'monorepo'];
 const METHODS = ['browser', 'api', 'simulator', 'none'];
+const SCREENSHOTS = ['playwright', 'none'];
 
 /** @returns {{config: object|null, errors: string[]}} config is null when the project has no config file. */
 export function loadConfig(projectDir) {
@@ -40,6 +41,7 @@ export function validateConfig(c) {
   }
   if (!c.commands || typeof c.commands !== 'object') e.push('commands: required');
   if (c.verify?.method && !METHODS.includes(c.verify.method)) e.push(`verify.method: one of ${METHODS.join(', ')}`);
+  if (c.verify?.screenshots !== undefined && !SCREENSHOTS.includes(c.verify.screenshots)) e.push(`verify.screenshots: one of ${SCREENSHOTS.join(', ')}`);
   if (!c.paths || typeof c.paths !== 'object') e.push('paths: required');
   else {
     if (!isStrArr(c.paths.source) || c.paths.source.length === 0) e.push('paths.source: at least one path');
