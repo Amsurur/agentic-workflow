@@ -1,7 +1,7 @@
 {
   "name": "aw",
   "displayName": "Agentic Workflow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Front-loaded gates, per-AC evidence and deterministic hooks for every project: idea → TZ → spec → plan → autonomous build → proof.",
   "author": {
     "name": "Muhammadsurur Abdulloev"
