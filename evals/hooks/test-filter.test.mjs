@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { spawnSync, execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,11 +12,21 @@ import { makeRepo, BASE_CONFIG } from './helpers.mjs';
 const FILTER = fileURLToPath(new URL('../../scripts/test-filter.mjs', import.meta.url));
 const HOOK = fileURLToPath(new URL('../../scripts/hook.mjs', import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), 'aw-filter-'));
+// Portable stand-in for a test runner (no cat / sh syntax): prints a file, optionally a line to stderr, exits with a code.
+const PRINT = join(tmp, 'print.mjs');
+writeFileSync(PRINT, `import { readFileSync } from 'node:fs';
+const [file, code, err] = process.argv.slice(2);
+process.stdout.write(readFileSync(file));
+if (err) console.error(err);
+process.exitCode = Number(code);
+`);
+const slash = p => p.replaceAll('\\', '/');
+const printCmd = (file, code, err = '') => `node "${slash(PRINT)}" "${slash(file)}" ${code} ${err}`.trim();
 // Runs the filter on a command that prints `text` and exits with `code`.
 function filtered(name, text, code = 0) {
   const f = join(tmp, name);
   writeFileSync(f, text);
-  const r = spawnSync(process.execPath, [FILTER, '--', `cat ${f}; exit ${code}`], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [FILTER, '--', printCmd(f, code)], { encoding: 'utf8' });
   return { out: r.stdout, code: r.status };
 }
 
@@ -173,7 +183,9 @@ test('[003-AC7] unknown output and failures without parsed tests pass through; o
   assert.equal(r.out, crash);
   assert.equal(r.code, 1);
   // stderr is captured too.
-  r = spawnSync(process.execPath, [FILTER, '--', 'echo out; echo err 1>&2; exit 2'], { encoding: 'utf8' });
+  const f = join(tmp, 'out.txt');
+  writeFileSync(f, 'out\n');
+  r = spawnSync(process.execPath, [FILTER, '--', printCmd(f, 2, 'err')], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stdout, /out/);
   assert.match(r.stdout, /err/);
@@ -181,15 +193,16 @@ test('[003-AC7] unknown output and failures without parsed tests pass through; o
 
 const cfg = { ...BASE_CONFIG, commands: { test: 'npm run test', test_one: 'npx vitest run {file}' } };
 const bash = (dir, command, extra = {}) => ({ session_id: 's1', tool_name: 'Bash', tool_input: { command, description: 'x' }, ...extra });
-const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
+const unquoted = command => command.replace(/^node '([^']*)' --/, 'node $1 --'); // a path with spaces, Cyrillic or backslashes is quoted
 const wrap = (dir, command) => wrapTestCommand(bash(dir, command), { projectDir: dir, config: loadConfig(dir).config });
 
 test('[003-AC6] Bash hook wraps exactly commands.test and commands.test_one with one safe argument', () => {
   const dir = makeRepo({ branch: 'main', config: cfg });
   const w = wrap(dir, '  npm run test ');
-  assert.equal(w.command, `node ${process.env.CLAUDE_PLUGIN_ROOT || ROOT}/scripts/test-filter.mjs -- npm run test`);
+  assert.equal(unquoted(w.command), `node ${process.env.CLAUDE_PLUGIN_ROOT || ROOT}/scripts/test-filter.mjs -- npm run test`);
   assert.equal(w.description, 'x', 'the rest of tool_input is kept');
-  assert.match(wrap(dir, 'npx vitest run src/a.test.ts').command, /test-filter\.mjs -- npx vitest run src\/a\.test\.ts$/);
+  assert.match(unquoted(wrap(dir, 'npx vitest run src/a.test.ts').command), /test-filter\.mjs -- npx vitest run src\/a\.test\.ts$/);
   assert.match(wrap(dir, 'npx vitest run @scope/a-b+c.ts').command, /-- npx vitest run/);
   for (const c of ['npm run build', 'npm run test -- --watch', 'npx vitest run', 'npx vitest run a.ts b.ts', 'npx vitest run a.ts; rm -rf /',
     'npx vitest run $(whoami)', 'npx vitest run `id`', 'npx vitest run a.ts && echo', 'npx vitest run "a b"', 'npm run test | cat', 'npx vitest run ../../etc/pass wd>x',
@@ -210,9 +223,27 @@ test('[003-AC6] hook.mjs answers updatedInput without permissionDecision; silent
   const out = JSON.parse(run('npm run test').stdout);
   assert.equal(out.hookSpecificOutput.hookEventName, 'PreToolUse');
   assert.equal('permissionDecision' in out.hookSpecificOutput, false);
-  assert.match(out.hookSpecificOutput.updatedInput.command, /test-filter\.mjs -- npm run test$/);
+  assert.match(unquoted(out.hookSpecificOutput.updatedInput.command), /test-filter\.mjs -- npm run test$/);
   assert.equal(out.hookSpecificOutput.updatedInput.timeout, 5000);
   assert.equal(run('git status').stdout, '');
-  const hooks = JSON.parse(spawnSync('cat', [join(ROOT, 'hooks/hooks.json')], { encoding: 'utf8' }).stdout);
+  const hooks = JSON.parse(readFileSync(join(ROOT, 'hooks/hooks.json'), 'utf8'));
   assert.ok(hooks.hooks.PreToolUse.some(h => h.matcher.split('|').includes('Bash')), 'Bash matcher wired');
+});
+
+// The shell Claude Code's Bash tool uses: Git Bash on Windows, sh elsewhere.
+function userShell() {
+  if (process.platform !== 'win32') return '/bin/sh';
+  const core = execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(); // <Git>/mingw64/libexec/git-core
+  return join(core, '../../../bin/bash.exe');
+}
+
+test('[003-AC6] the wrapped command behaves in the shell exactly like the original one', () => {
+  const shell = userShell();
+  assert.ok(existsSync(shell), shell);
+  const test = 'MODE=ci ./run-tests.sh'; // an env prefix and a relative script: valid in bash, not in cmd.exe
+  const dir = makeRepo({ branch: 'main', config: { ...cfg, commands: { test } }, base: { 'run-tests.sh': '#!/bin/sh\necho "mode=$MODE"\nexit 3\n' } });
+  if (process.platform !== 'win32') execFileSync('chmod', ['+x', join(dir, 'run-tests.sh')]);
+  const sh = command => { const r = spawnSync(shell, ['-c', command], { cwd: dir, encoding: 'utf8', env: { ...process.env, SHELL: shell } }); return { code: r.status, out: r.stdout }; };
+  assert.deepEqual(sh(test), { code: 3, out: 'mode=ci\n' }, 'original');
+  assert.deepEqual(sh(wrap(dir, test).command), { code: 3, out: 'mode=ci\n' }, 'wrapped');
 });
