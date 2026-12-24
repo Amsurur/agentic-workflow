@@ -42,5 +42,6 @@ It also prints the number of assumptions and open questions. They are problems o
 ## Known gaps
 - `[ASSUMPTION]` is counted **only on requirement lines** (`- R-NNN …`). A guess marked in another section, or written in section 8 without a requirement, doesn't block approval.
 - There is no command that applies a change request to an approved TZ.
+- With a client TZ, `/aw:init-project` names `/aw:write-tz` as the next step, but that command stops without `tz/discovery.md`: run `/aw:discover` first.
 - The headings of `templates/discovery.md` and `templates/TZ.md` are Russian whatever `ui_language` is.
 - `/aw:write-tz` and `/aw:review-tz` have not been walked in a live project yet (003, T11).
