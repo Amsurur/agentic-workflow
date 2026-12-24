@@ -1,0 +1,2 @@
+# Same line endings on every OS: templates and shell scripts ship as LF, also with core.autocrlf=true.
+* text=auto eol=lf

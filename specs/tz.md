@@ -44,5 +44,6 @@ It also prints three counts: marked lines outside section 8, open questions, and
 - The checks see only marked or listed assumptions. An unmarked guess is for `aw:tz-reviewer` and the user to catch.
 - Section 9 counts only list items: a question written as plain text doesn't block approval.
 - There is no command that applies a change request to an approved TZ.
+- With a client TZ, `/aw:init-project` names `/aw:write-tz` as the next step, but that command stops without `tz/discovery.md`: run `/aw:discover` first.
 - The headings of `templates/discovery.md` and `templates/TZ.md` are Russian whatever `ui_language` is.
 - `/aw:write-tz` and `/aw:review-tz` have not been walked in a live project yet (003, T11).

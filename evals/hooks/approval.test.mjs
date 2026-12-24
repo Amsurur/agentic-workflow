@@ -111,3 +111,51 @@ test('[003-AC14] TZ approval denied while check tz --for-approval has problems',
   record(noFeat, 's1', Date.now() + 1000);
   assert.match(approveTz(noFeat).reason, /features\.md is missing/);
 });
+
+// The Edit tool is laxer than a verbatim search: it ignores CRLF vs LF and curly vs straight quotes, and an empty old_string
+// creates the file. The gate must see the same result, or an approving edit slips through as "text not found".
+const edit = (dir, old_string, new_string, extra = {}) => pre(dir, { tool_name: 'Edit', tool_input: { file_path: join(dir, PLAN), old_string, new_string, ...extra } });
+const HEAD_DRAFT = 'status: draft\nchange: "003"', HEAD_OK = 'status: approved\nchange: "003"';
+const crlf = text => text.replace(/\n/g, '\r\n');
+
+test('[001-AC18] a CRLF draft cannot be approved by a multi-line edit without the user', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: crlf(draft) } });
+  assert.equal(edit(dir, HEAD_DRAFT, HEAD_OK).rule, 'approval', 'Edit');
+  assert.equal(edit(dir, HEAD_DRAFT, HEAD_OK, { replace_all: true }).rule, 'approval', 'Edit replace_all');
+  const multi = { tool_name: 'MultiEdit', tool_input: { file_path: join(dir, PLAN), edits: [{ old_string: HEAD_DRAFT, new_string: HEAD_OK }] } };
+  assert.equal(pre(dir, multi).rule, 'approval', 'MultiEdit');
+  assert.equal(edit(dir, '# 003 — Plan\n\n## Tasks', '# 003 — Better plan\n\n## Tasks').decision, 'allow', 'ordinary draft edits still pass');
+  record(dir, 's1', Date.now() + 1000);
+  assert.equal(edit(dir, HEAD_DRAFT, HEAD_OK).decision, 'allow', 'the user approved');
+  assert.equal(edit(dir, HEAD_DRAFT + '\n---\n\n# 003 — Plan', HEAD_OK + '\n---\n\n# 003 — Other plan').rule, 'approval', 'content change in the approving edit');
+});
+
+test('[001-AC18] curly quotes in the draft do not hide an approving edit', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: draft.replace('change: "003"', 'change: “003”') } });
+  assert.equal(edit(dir, HEAD_DRAFT, HEAD_OK).rule, 'approval');
+  assert.equal(edit(dir, 'change: "003"', 'change: "004"').decision, 'allow', 'ordinary draft edits still pass');
+});
+
+test('[001-AC18] an Edit with an empty old_string cannot create an approved document', () => {
+  const dir = makeRepo({ branch: WORK });
+  const approved = draft.replace('status: draft', 'status: approved');
+  assert.equal(edit(dir, '', approved).rule, 'approval', 'new file');
+  assert.equal(edit(dir, '', draft).decision, 'allow', 'a new draft needs nothing');
+  const empty = makeRepo({ branch: WORK, base: { [PLAN]: '' } });
+  assert.equal(edit(empty, '', approved).rule, 'approval', 'existing empty file');
+});
+
+test('[001-AC18] an edit of a draft whose result cannot be computed is denied', () => {
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: draft } });
+  const d = edit(dir, 'status: drafted', 'status: approved');
+  assert.equal(d.rule, 'approval');
+  assert.match(d.reason, /exact text/);
+});
+
+test('[001-AC6] a frozen CRLF plan accepts multi-line task ticks and still refuses other changes', () => {
+  const two = plan('003', [[1, false, [1]], [2, false, [1]]], [[1, 'T1, T2', 'test']]);
+  const dir = makeRepo({ branch: WORK, base: { [PLAN]: crlf(two) } });
+  const lines = two.split('\n').filter(l => l.startsWith('- [ ] T')).join('\n');
+  assert.equal(edit(dir, lines, lines.replaceAll('[ ]', '[x]')).decision, 'allow', 'ticks');
+  assert.equal(edit(dir, lines, lines.replace('do it', 'do more')).rule, 'frozen-artifact', 'scope change');
+});

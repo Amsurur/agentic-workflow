@@ -93,18 +93,34 @@ function frozenPart(text) {
   return lines.filter((_, i) => start < 0 || i < start || i >= end).map(l => l.replace(TASK_TICK, '$1 $2')).join('\n').trim();
 }
 
-/** Content of the file after the tool runs, or null when it can't be computed (the tool will fail on its own). */
-function nextContent(current, input) {
+const lf = s => s.replace(/\r\n/g, '\n');
+const plainQuotes = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"'); // same length, so indexes match the original
+
+/** One replacement the way the Edit tool does it: CRLF = LF, curly = straight quotes, empty old_string fills an empty file. */
+function applyEdit(text, { old_string, new_string, replace_all }) {
+  if (typeof old_string !== 'string') return null;
+  const to = lf(new_string ?? '');
+  if (old_string === '') return text.trim() === '' ? to : null;
+  let hay = text, from = lf(old_string);
+  if (!hay.includes(from)) { hay = plainQuotes(hay); from = plainQuotes(from); }
+  if (!hay.includes(from)) return null;
+  let out = '', pos = 0;
+  for (let i = hay.indexOf(from); i >= 0; i = replace_all ? hay.indexOf(from, pos) : -1) {
+    out += text.slice(pos, i) + to;
+    pos = i + from.length;
+  }
+  return out + text.slice(pos);
+}
+
+/** Content of the file after the tool runs (LF line endings), or null when it can't be computed — callers must not read null as harmless. */
+function nextContent(currentText, input) {
+  const current = lf(currentText ?? '');
   const ti = input.tool_input || {};
   if (input.tool_name === 'Write') return ti.content ?? null;
-  const apply = (text, { old_string, new_string, replace_all }) => {
-    if (typeof old_string !== 'string' || !text.includes(old_string)) return null;
-    return replace_all ? text.split(old_string).join(new_string ?? '') : text.replace(old_string, () => new_string ?? '');
-  };
-  if (input.tool_name === 'Edit') return apply(current, ti);
+  if (input.tool_name === 'Edit') return applyEdit(current, ti);
   if (input.tool_name === 'MultiEdit' && Array.isArray(ti.edits)) {
     let t = current;
-    for (const e of ti.edits) { t = apply(t, e); if (t === null) return null; }
+    for (const e of ti.edits) { t = applyEdit(t, e); if (t === null) return null; }
     return t;
   }
   return null;
@@ -115,7 +131,10 @@ function frozenGate(rel, abs, input, projectDir) {
   const status = current === null ? null : parseFrontmatter(current).data.status;
   if (!FROZEN.includes(status)) {
     // Draft (or new file) → approved is the human gate: allowed only after the user's explicit approval.
-    const next = current === null ? (input.tool_name === 'Write' ? input.tool_input?.content ?? null : null) : nextContent(current, input);
+    const next = nextContent(current, input);
+    if (next === null && current !== null) {
+      return { decision: 'deny', rule: 'approval', reason: `This edit of \`${rel}\` can't be checked (the text to replace isn't in the file), so it could approve the document unseen. Re-read the file and edit with its exact text.` };
+    }
     if (next !== null && FROZEN.includes(parseFrontmatter(next).data.status)) return approvalGate(rel, abs, input, projectDir, current, next);
     return ALLOW;
   }

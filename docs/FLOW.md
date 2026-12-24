@@ -83,8 +83,9 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 | **Output** | project skeleton, first commit |
 | **How to check** | `node scripts/check.mjs doctor` 🟢 (the last step of `/aw:init-project`) runs every command from the config once and checks all folders exist ([ADR-0043](adr/0043-doctor-replaces-workflow-check.md)) |
 
-If the client provided a ready TZ (as in PropTech), it goes into `tz/TZ.md` read-only and **jumps to the gate 1 review**:
-a client TZ goes through the same gate, we just don't write it.
+If the client provided a ready TZ (as in PropTech), `/aw:init-project` copies it unchanged into `tz/inputs/`; it is never edited there.
+`tz/TZ.md` is still built by `/aw:write-tz`, which moves the client's text into the nine sections and marks what is missing `[ASSUMPTION]`.
+`/aw:discover` comes first: it reads the client's file, and `/aw:write-tz` needs `tz/discovery.md`. Then the same gate 1 review.
 
 ---
 
