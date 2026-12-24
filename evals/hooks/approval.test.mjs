@@ -99,6 +99,13 @@ test('[003-AC14] TZ approval denied while check tz --for-approval has problems',
   // The problems are those of the text that would be written, e.g. a Write of the full approved TZ.
   const w = { tool_name: 'Write', tool_input: { file_path: join(clean, 'tz/TZ.md'), content: dirty.replace('status: draft', 'status: approved') } };
   assert.equal(pre(clean, w).decision, 'deny');
+  // So does a guess outside the requirements (section 3) or one only listed in section 8.
+  for (const [from, to] of [['что может делать.', 'закрывает день [ASSUMPTION]'], ['## 8. Допущения\n\n(нет)', '## 8. Допущения\n\n- Барбер закрывает день сам']]) {
+    assert.ok(TZ_TEMPLATE.includes(from), from);
+    const guess = makeRepo({ branch: WORK, base: { 'tz/TZ.md': TZ_TEMPLATE.replace(from, to), 'tz/features.md': FEATURES } });
+    record(guess, 's1', Date.now() + 1000);
+    assert.equal(approveTz(guess).rule, 'approval', to);
+  }
   // A broken features.md also blocks it.
   const noFeat = makeRepo({ branch: WORK, base: { 'tz/TZ.md': TZ_TEMPLATE } });
   record(noFeat, 's1', Date.now() + 1000);

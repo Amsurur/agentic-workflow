@@ -15,12 +15,12 @@ Talk to the user in `${user_config.explain_language}`; the TZ itself is written 
 
 ## Result this command must leave
 - `tz/TZ.md` built from `${CLAUDE_PLUGIN_ROOT}/templates/TZ.md`, `status: draft`, `version: 0.1`, the nine headings `## 1.` … `## 9.` unchanged in order: goal and metric · glossary · roles and permissions · entities and statuses · functional requirements · non-functional requirements · out of scope · assumptions · open questions.
-- Every functional requirement is one line `- R-NNN [MVP|later] — <text> (D: <discovery section>)`: unique ID, a priority, and a source in `tz/discovery.md`. What you had to infer — not heard from the user or the client — has `[ASSUMPTION]` instead of `(D: …)` and is listed in section 8. Never turn a guess into a plain requirement; never invent roles, rules or numbers.
+- Every functional requirement is one line `- R-NNN [MVP|later] — <text> (D: <discovery section>)`: unique ID, a priority, and a source in `tz/discovery.md`. What you had to infer — not heard from the user or the client — has `[ASSUMPTION]` instead of `(D: …)` and is listed in section 8. The same goes for a role, permission, status, rule or number you inferred in **any other section**: mark that line `[ASSUMPTION]` and list it in section 8. Once an assumption is confirmed, replace the marker with its source (or drop the line) and remove it from section 8. Never turn a guess into a plain requirement; never invent roles, rules or numbers.
 - Open questions of the TZ (section 9) = the "Спросить клиента" items of `discovery.md` that block a requirement; "(нет)" if none.
 - Cover empty, error, no-permission and offline states wherever a role acts; every status in section 4 has its transitions.
 - **Client TZ** (a file in `tz/inputs/` that init-project copied): its text is moved into the nine sections as written; anything the nine sections need that it lacks is marked `[ASSUMPTION]`. The original file stays unchanged.
 - `tz/features.md` built from `${CLAUDE_PLUGIN_ROOT}/templates/features.md`: table `Feature | R-IDs | Order`, every `[MVP]` requirement in at least one feature, MVP order.
-- `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs tz` ran and the **structure is OK** — fix what it reports. Show the user the counts it prints: `[ASSUMPTION]` and open questions (these two must reach 0 before approval; they are not errors for a draft).
+- `node ${CLAUDE_PLUGIN_ROOT}/scripts/check.mjs tz` ran and the **structure is OK** — fix what it reports. Show the user the counts it prints: `[ASSUMPTION]`, open questions and items in section 8 (all three must reach 0 before approval; they are not errors for a draft).
 - Commit `tz: draft 0.1` (`tz/TZ.md`, `tz/features.md`).
 - Next step, one line: `/aw:review-tz`; and which assumptions/questions the user should settle with the client first.
 

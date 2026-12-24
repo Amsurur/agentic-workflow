@@ -32,7 +32,7 @@
 
 ## Known gaps found while writing the specs (T12)
 Details in "Known gaps" of `specs/project-setup.md` and `specs/tz.md`.
-- An `[ASSUMPTION]` outside a requirement line doesn't block TZ approval.
+- ~~An `[ASSUMPTION]` outside a requirement line doesn't block TZ approval~~ → `fix/tz-assumptions`.
 - Re-running `init-project` doesn't fill `commands`, although the script advises it.
 - `doctor` uses `cmd.exe` on Windows; CI has no Windows job.
 - No command applies a change request to an approved TZ.
