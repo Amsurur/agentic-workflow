@@ -102,6 +102,19 @@ test('[003-AC11] an assumption anywhere in the TZ blocks approval, not only one 
 
   for (const mark of ['[assumption]', '[ASSUMPTION: со слов менеджера]']) assert.equal(check({ roles: `- **Барбер** — закрывает день ${mark}` }).final.problems.length, 1, mark);
 
+  // A note wrapped onto the next line (or never closed) is still one assumption.
+  for (const roles of ['- Барбер закрывает день [ASSUMPTION: со слов\n  менеджера]', '- Барбер закрывает день [ASSUMPTION: со слов менеджера']) {
+    r = check({ roles });
+    assert.deepEqual(r.draft.problems, [], roles);
+    assert.equal(r.final.assumptions, 1, roles);
+    assert.equal(r.final.problems.length, 1, roles);
+    assert.equal(run(r.dir, '--for-approval').code, 1, roles);
+  }
+  r = check({ reqs: ['- R-001 [MVP] — a [ASSUMPTION: со слов\n  менеджера]', '- R-002 [later] — b (D: 1)'] });
+  assert.deepEqual(r.draft.problems, [], 'a wrapped note on a requirement is a marker, not a missing source');
+  assert.equal(r.final.assumptions, 1);
+  assert.equal(check({ roles: '- [ASSUMPTIONS](x.md)' }).final.assumptions, 0, 'another word is not the marker');
+
   // Section 8 has to be empty even when its items carry no marker.
   for (const [assumed, n] of [['- Барбер закрывает день сам\n- Оплата на месте', 2], ['1. Оплата на месте', 1], ['Барбер закрывает день сам.', 1], ['| Допущение |\n|---|\n| Оплата на месте |', 1]]) {
     r = check({ assumed });
