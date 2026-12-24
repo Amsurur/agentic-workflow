@@ -77,11 +77,11 @@ Why `specs/` + `changes/` rather than a stories folder: [ADR-0003](adr/0003-spec
 
 | | |
 |---|---|
-| **Command** | `/plugin install aw@agentic-workflow` 🟢 → `/aw:init-project` 🆕 |
+| **Command** | `/plugin install aw@agentic-workflow` 🟢 → `/aw:init-project` 🟢 (only the `web` type so far) |
 | **Input** | your answers: project type (web/backend/mobile/monorepo), stack, `ui_language`, does the client have a TZ |
 | **Agent does** | creates the layout above, a short `CLAUDE.md` from the stack profile, `workflow.config.json`; asks which MCP servers to enable and writes `.mcp.json` ([ADR-0017](adr/0017-mcp-per-project.md)); writes `.claude/settings.json` so the plugin is offered to anyone who opens the project ([ADR-0018](adr/0018-onboarding.md)); turns on GitHub auto-delete of merged branches ([ADR-0013](adr/0013-branch-policy.md)) |
 | **Output** | project skeleton, first commit |
-| **How to check** | `/workflow-check` 🆕 runs every command from the config once and checks all folders exist |
+| **How to check** | `node scripts/check.mjs doctor` 🟢 (the last step of `/aw:init-project`) runs every command from the config once and checks all folders exist ([ADR-0043](adr/0043-doctor-replaces-workflow-check.md)) |
 
 If the client provided a ready TZ (as in PropTech), it goes into `tz/TZ.md` read-only and **jumps to the gate 1 review**:
 a client TZ goes through the same gate, we just don't write it.
@@ -92,12 +92,12 @@ a client TZ goes through the same gate, we just don't write it.
 
 | | |
 |---|---|
-| **Command** | `/discover` 🆕 |
+| **Command** | `/aw:discover` 🟢 |
 | **Input** | everything the client gave, in `tz/inputs/` |
 | **Agent does** | reads the inputs, then **interviews you one question at a time** along a checklist: goal and success metric → users and roles → key entities → main scenarios → rules and constraints → statuses and transitions → integrations → non-functional (speed, volume, offline, security) → **what we will NOT do** |
 | **Rule** | the agent never answers for you. If you don't know, the question goes to "ask the client" — it is not invented |
 | **Output** | `tz/discovery.md`: Q→A log + "ask the client" list |
-| **Gate 0 (soft)** | you send the questions to the client, add the answers to inputs, re-run `/discover` until only unimportant questions remain |
+| **Gate 0 (soft)** | you send the questions to the client, add the answers to inputs, re-run `/aw:discover` until only unimportant questions remain |
 | **How to check** | every checklist section in `discovery.md` has an answer or a client question; no empty sections |
 
 Based on the `grilling` skill, extended with the discovery checklist.
@@ -109,7 +109,7 @@ Why interview instead of "agent writes the TZ": [ADR-0002](adr/0002-idea-to-tz-v
 
 | | |
 |---|---|
-| **Command** | `/write-tz` 🆕 |
+| **Command** | `/aw:write-tz` 🟢 |
 | **Input** | `tz/discovery.md` + `tz/inputs/` |
 | **Agent does** | assembles the TZ in a fixed structure (below); everything it **inferred** rather than heard from you is marked `[ASSUMPTION]` |
 | **Output** | `tz/TZ.md` (status: draft) + `tz/features.md` (feature slicing and MVP order) |
@@ -127,7 +127,7 @@ Why interview instead of "agent writes the TZ": [ADR-0002](adr/0002-idea-to-tz-v
 
 ### ◆ Gate 1 — TZ approval
 
-1. `/review-tz` 🆕 → the `tz-reviewer` agent **with a fresh context** (sees only the TZ, not the chat) looks for:
+1. `/aw:review-tz` 🟢 → the `tz-reviewer` agent **with a fresh context** (sees only the TZ, not the chat) looks for:
    vague words ("fast", "convenient"), contradictions between sections, terms missing from the glossary, actions
    without a role, statuses without transitions, untestable requirements, missing states (empty / error / no
    permission / offline). Output: `tz/review-<date>.md`.
@@ -136,7 +136,7 @@ Why interview instead of "agent writes the TZ": [ADR-0002](adr/0002-idea-to-tz-v
 4. `status: approved`, `version: 1.0` → commit `tz: approve v1.0` → git tag `tz-v1.0`.
 
 **After approval** `TZ.md` changes only through `tz/changes/CR-NNN.md` (what changes, why, which R-IDs) → new version →
-new tag. Enforced by a hook 🆕 (⏳ topic 3).
+new tag. A hook refuses direct edits 🟢; a command that applies a change request 🆕.
 
 **How to check:** `[ASSUMPTION]` and "Open questions" are empty; every R-ID appears in `features.md`; review report has no open items.
 
@@ -202,9 +202,9 @@ new tag. Enforced by a hook 🆕 (⏳ topic 3).
 
 ### ◆ Gate 3 — plan approval (the last human gate before code)
 
-1. **analyze** 🟢 — automated consistency check: every AC is in the matrix; every task references an AC; no task
-   contradicts Must NOT; every referenced existing file exists. IDs and links by script, meaning by agent
-   (⏳ topic 4 — exact split).
+1. **analyze** 🟢 — automated consistency check: every AC has a source, a task and a matrix row; every task references an
+   AC; no unknown or repeated IDs; R-IDs exist in the TZ. The script checks IDs and links only: whether a task contradicts
+   Must NOT is a question of meaning, for the agent and for you.
 2. You read the plan — especially "Decisions" and the "Coverage matrix".
 3. `status: approved` (plan and its proposed ADRs) → commit `plan(003): approve`.
 
@@ -281,11 +281,11 @@ or to list them explicitly under "Not done" ([ADR-0014](adr/0014-gate-hooks.md))
 
 PR to `dev` ✅ → CI → test on the dev server → PR `dev` → `main` ✅.
 
-The PR explains the change in full ([ADR-0030](adr/0030-pr-as-explanation.md)) 🆕:
+The PR explains the change in full ([ADR-0030](adr/0030-pr-as-explanation.md)); `/aw:verify` drafts its body 🟢:
 - written in the user's language — Russian by default ([ADR-0037](adr/0037-russian-pr-and-artifacts.md));
 - **body**, generated from `spec.md` + the completion report: what and why · how (decisions, ADRs) · **per-AC table with evidence** · deviations and "Not done" · how to check by hand · risks · files by area;
 - **a screenshot per UI-visible AC** from the `/aw:verify` browser walk, stored in `changes/NNN/evidence/` and linked from the PR;
-- **an Artifact walkthrough** for L features, or on demand with `/explain-change NNN`.
+- **an Artifact walkthrough** for L features, or on demand with `/explain-change NNN` 🆕.
 
 ## Step 8. Archive — update the truth about the system
 
@@ -317,10 +317,10 @@ The per-user `budget:` profile (`pro` default) sets how many review lenses and e
 
 ## Around every session
 
-- First time on a machine: SessionStart hints `/workflow-guide` 🆕 — an interactive walkthrough of the flow on this project ([ADR-0018](adr/0018-onboarding.md)).
-- `/start` ✅ — reads `PROGRESS.md` + active `changes/`, says which feature is at which step, proposes a plan, waits for "go".
-- SessionStart hook 🆕 — the same state, injected automatically after compaction.
-- `/stop` ✅ — checks, updates `PROGRESS.md`, proposes commits, pushes.
+- First time on a machine: SessionStart hints `/aw:workflow-guide` 🟢 — an interactive walkthrough of the flow on this project ([ADR-0018](adr/0018-onboarding.md)).
+- `/aw:start` 🟢 — reads `PROGRESS.md` + active `changes/`, says which feature is at which step, proposes a plan, waits for "go".
+- SessionStart hook 🟢 — the same state, injected automatically after compaction.
+- `/aw:stop` 🟢 — checks, updates `PROGRESS.md`, proposes commits, pushes only after "go".
 
 ## Work sizes ✅ — how much flow is needed
 
@@ -341,7 +341,7 @@ A mistake that happened once must not depend on someone remembering it. Take the
 
 ```
 hooks log every block, reviewer finding, ❌/⚠️ row, user correction (/note or auto-detected, ADR-0023) → .workflow/log.jsonl
-  → /archive retro per feature → /improve proposes ladder fixes as a PR to agentic-workflow
+  → /aw:archive retro per feature → /improve 🆕 proposes ladder fixes as a PR to agentic-workflow
   → you approve, evals must not regress (ADR-0022) → /plugin update → every project gets it
 ```
 Every confirmed incident also becomes a permanent eval case, so a mistake caught once is checked forever.
@@ -352,7 +352,7 @@ The agent never edits its own rules without your approval.
 ## Worked example: "Barbershop — online booking"
 
 1. **inputs**: the client wrote "I want clients to book barbers online themselves".
-2. **/discover** asked, among others: "Can a client book without registering?" — you didn't know →
+2. **/aw:discover** asked, among others: "Can a client book without registering?" — you didn't know →
    went to client questions → client: "phone number only, with an SMS code".
 3. **TZ**: `R-007 — A client books a free slot of a barber after confirming their phone number by SMS.`
    `features.md`: `003-online-booking → R-007, R-008` (MVP, order 3).
@@ -372,5 +372,5 @@ Six months later, "why does it work like this?" → `specs/booking.md` → `chan
 
 1. **Sandbox** — a toy project (the barbershop) that goes through steps 0–8 end to end. Cheap to break, every step visible.
 2. **Pilot** — one real M feature in PropTech OS through the flow.
-3. **Second project** — the next client project starts with `/init-project`.
+3. **Second project** — the next client project starts with `/aw:init-project`.
    Something counts as "core" once it has worked on two projects.

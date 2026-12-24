@@ -1,7 +1,7 @@
 # Gates — how the deterministic core behaves now
 
-Truth about the system (ADR-0003). Changed by: `changes/archive/001-plugin-core` (ADDED everything below).
-Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`, `checks.mjs`, `prompts.mjs`; wiring: `hooks/hooks.json`.
+Truth about the system (ADR-0003). Changed by: `changes/archive/001-plugin-core` (ADDED), `changes/003-init-tz-web` (test output filter, TZ approval, R-IDs in `analyze`, guide hint).
+Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`, `checks.mjs`, `prompts.mjs`, `tz.mjs`; test filter: `scripts/test-filter.mjs`; wiring: `hooks/hooks.json`.
 
 ## Activation
 - Hooks act only in projects that have `workflow.config.json` (ADR-0038). Elsewhere they print nothing and write nothing.
@@ -19,7 +19,14 @@ Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`,
    - `fix/…` → allowed;
    - `work/…-NNN-…` → allowed only when `changes/NNN-*/plan.md` is frozen (approved or later); otherwise denied with the next step (`/aw:spec NNN` or finish `/aw:plan NNN`);
    - protected, other, detached and no-git → denied with "start a feature with `/aw:spec NNN` or an S fix on `fix/<slug>`".
+- **TZ (003-AC14)** — `tz/TZ.md` has one more condition on top of rule 3: `check.mjs tz --for-approval` must find nothing in the text about to be written. Otherwise the approval is denied, even after the user's «утверждаю», and the reason names what is left ([`tz.md`](tz.md)).
 - A deny returns `permissionDecision: "deny"` with the reason, and logs `{event, rule, decision, change, detail: "<tool> <relative path>"}`.
+
+## PreToolUse (Bash) — test output filter (ADR-0041)
+- A command equal to `commands.test`, or to `commands.test_one` with `{file}` replaced by one plain argument (letters, digits, `_ . / @ + -`), is rewritten through `updatedInput` to `node <plugin>/scripts/test-filter.mjs -- <command>`. The rest of the tool input is kept, and no permission decision is made: the user's permission settings still apply.
+- Anything else is untouched: other commands, extra arguments, quotes, and shell operators such as pipes, `;` or `&&`.
+- The filter recognises vitest, jest, node:test and playwright. It prints the failing tests and the summary (only the summary when green) and exits with the command's code. Output it doesn't recognise, or a failure it can't parse, is printed whole.
+- Bash commands are not gated: a file written through the shell is not checked by the rules above.
 
 ## Stop and SubagentStop
 - `stop_hook_active: true` → always allowed (no loops).
@@ -30,12 +37,14 @@ Code: `scripts/hook.mjs` (entry point) → `scripts/lib/gates.mjs`, `state.mjs`,
 ## SessionStart (startup | resume | clear | compact)
 Prints ≤ 30 lines (each ≤ 200 chars): session source, config problems, branch, feature folder, spec/plan/evidence status, `done/total` tasks with the current task, and the next step:
 `/aw:spec` → finish spec (gate 2) → `/aw:plan` → finish plan (gate 3) → `/aw:implement` (next task) → `/aw:verify` (unproven ACs) → PR, then `/aw:archive`.
+The first time on a machine it adds a one-line hint about `/aw:workflow-guide` ([`project-setup.md`](project-setup.md)).
 
 ## UserPromptSubmit
 Records explicit approvals (see PreToolUse rule 3) and logs `rule: approval`. Logs a likely correction ("нет, не так", "я же говорил/сказал/просил", "(это) не то", "wrong", "I said / told you") with `source: auto` and an excerpt ≤ 200 chars. Pasted content is ignored. The prompt is never changed or blocked.
 
 ## CLIs
-- `node scripts/check.mjs analyze NNN [--dir <project>] [--json]` — AC without `R:`, AC with no task, AC missing from the coverage matrix, task without AC, unknown AC / task references, duplicate ids. Exit 1 on any problem.
+- `node scripts/check.mjs analyze NNN [--dir <project>] [--json]` — AC without `R:`, AC with no task, AC missing from the coverage matrix, task without AC, unknown AC / task references, duplicate ids, and — when the project has `tz/TZ.md` — `R-NNN` references the TZ doesn't have (ADR and AC references are not checked). Exit 1 on any problem.
+- `check.mjs tz` → [`tz.md`](tz.md); `check.mjs doctor` → [`project-setup.md`](project-setup.md); `check.mjs note` → `/aw:note` in [`feature-cycle.md`](feature-cycle.md).
 - `node scripts/check.mjs evidence NNN [--dir <project>] [--json]` — missing `evidence.md`, AC without a row, AC not ✅, and AC whose matrix proof names a test (test, unit, integration, e2e, vitest, jest, playwright, cypress, pytest, xunit, mocha, «тест») while no file matching `paths.tests` contains `[NNN-ACn]`. Exit 1 on any problem.
 
 ## Log privacy

@@ -3,7 +3,8 @@
 One portable agentic workflow for every project (frontend, backend, mobile, monorepo) on Claude Code:
 client idea → TZ → feature spec → plan → autonomous implementation → evidence → archive.
 
-**Status:** v0.2 — deterministic core (001) + feature-cycle commands and agents (002). Next: `init-project`, TZ commands and the `web` profile (003).
+**Status:** v0.3 — deterministic core (001), feature-cycle commands and agents (002), project setup, TZ commands and the `web` profile (003).
+Not finished: the full walk on a real project and the final review of 003; `write-tz` and `review-tz` have not been used live yet. Details: [`ROADMAP.md`](ROADMAP.md).
 Pilot: PropTech OS (frontend).
 
 ## Where to start reading
@@ -17,8 +18,8 @@ Pilot: PropTech OS (frontend).
 | Layer | What | Where it lives |
 |---|---|---|
 | Core | skills, agents, hooks, commands — stack-agnostic | this repo, installed as a plugin |
-| Stack profile | verification commands and method, structure standards | this repo, `profiles/` (later) |
-| Project | `CLAUDE.md`, `workflow.config.json`, `tz/`, `specs/`, `changes/`, `docs/adr/` | the project repo, created by `/init-project` |
+| Stack profile | verification commands and method, structure standards | this repo, `profiles/` (only `web` so far) |
+| Project | `CLAUDE.md`, `workflow.config.json`, `tz/`, `specs/`, `changes/`, `docs/adr/` | the project repo, created by `/aw:init-project` |
 
 ## Principles
 - Every human decision happens before code (gates 1–3); after that the agent is autonomous (ADR-0001).
@@ -31,12 +32,14 @@ Pilot: PropTech OS (frontend).
 ## Try it
 
 ```bash
-# in a project that has workflow.config.json (copy templates/workflow.config.json)
+# in the project folder, new or existing; then run /aw:init-project
 claude --plugin-dir ~/Desktop/Projects/agentic-workflow
 # or install it: /plugin marketplace add Amsurur/agentic-workflow  →  /plugin install aw@agentic-workflow
 ```
 
-Commands: `/aw:spec` → `/aw:plan` → `/aw:implement` → `/aw:verify` → `/aw:archive`, plus `/aw:start`, `/aw:stop`, `/aw:note`
+New project: `/aw:init-project` → `/aw:discover` → `/aw:write-tz` → `/aw:review-tz` ([`specs/project-setup.md`](specs/project-setup.md), [`specs/tz.md`](specs/tz.md)). Lost? `/aw:workflow-guide`.
+
+Every feature: `/aw:spec` → `/aw:plan` → `/aw:implement` → `/aw:verify` → `/aw:archive`, plus `/aw:start`, `/aw:stop`, `/aw:note`
 ([`specs/feature-cycle.md`](specs/feature-cycle.md)). How the gates behave: [`specs/gates.md`](specs/gates.md).
 
 ## Develop
@@ -44,4 +47,5 @@ Commands: `/aw:spec` → `/aw:plan` → `/aw:implement` → `/aw:verify` → `/a
 - Plugin evals (cost model usage, run by hand): `claude plugin eval . --runs 3 --ablation none --scaffold`, or `node evals/plugin/fallback-runner.mjs . <case> 3` where the Bash sandbox is unavailable.
 - `npm run validate` — `claude plugin validate --strict` for the marketplace and the plugin.
 - `node scripts/check.mjs analyze NNN` · `node scripts/check.mjs evidence NNN` (`--json` for skills) — gate 3 / gate 4 structure checks.
+- `node scripts/check.mjs tz [--for-approval]` · `node scripts/check.mjs doctor` — TZ structure · project setup and its commands.
 - `scripts/adr-index.sh` — regenerates `docs/adr/README.md`.

@@ -50,7 +50,7 @@ Modify: `schemas/workflow.config.schema.json` + `scripts/lib/config.mjs` (`verif
 - [x] T9 — Skills `init-project` (only missing questions, one at a time; calls init.mjs; MCP choice; Playwright after consent; GitHub auto-delete only with a GitHub origin and go; ends with doctor) and `workflow-guide` · AC: 003-AC1, 003-AC3, 003-AC5, 003-AC8, 003-AC16, 003-AC18 · files: skills/init-project/SKILL.md, skills/workflow-guide/SKILL.md
 - [x] T10 — Skills `discover` (+ checklist), `write-tz`, `review-tz` (no approval request with blocking findings or failing `--for-approval`; approve → v1.0, commit, local tag); `verify` uses `verify.screenshots` · AC: 003-AC9, 003-AC10, 003-AC12, 003-AC13, 003-AC5 · files: skills/discover/SKILL.md, skills/discover/checklist.md, skills/write-tz/SKILL.md, skills/review-tz/SKILL.md, skills/verify/SKILL.md
 - [ ] T11 — Barbershop sandbox walk 0–8 with the user (idea, interview answers, approvals); screenshots via verify; record the walk; then mark 002-AC7 ✅ and `/aw:archive 002` · AC: 003-AC20, 003-AC1, 003-AC9, 003-AC13, 003-AC16, 003-AC18 · files: changes/003-init-tz-web/evidence/walk-barbershop.md, changes/002-feature-cycle-skills/evidence.md
-- [ ] T12 — specs/project-setup.md, specs/tz.md, specs/gates.md and specs/feature-cycle.md deltas; docs (README, GUIDE.ru, PLUGIN, FLOW, ROADMAP); version 0.3.0 · AC: 003-AC1, 003-AC11 · files: specs/*, README.md, docs/*, ROADMAP.md, .claude-plugin/plugin.json
+- [x] T12 — specs/project-setup.md, specs/tz.md, specs/gates.md and specs/feature-cycle.md deltas; docs (README, GUIDE.ru, PLUGIN, FLOW, ROADMAP); version 0.3.0 · AC: 003-AC1, 003-AC11 · files: specs/*, README.md, docs/*, ROADMAP.md, .claude-plugin/plugin.json
 - [ ] T13 — Evidence, per-AC report, gate-4 review (4 lenses, L), PR in Russian · AC: 003-AC20 · files: changes/003-init-tz-web/evidence.md
 
 ## Coverage matrix
@@ -90,3 +90,4 @@ Modify: `schemas/workflow.config.schema.json` + `scripts/lib/config.mjs` (`verif
 - 2026-10-21 — plan created (draft). Waits for gate 2 (spec) and gate 3.
 - 2026-10-22 — rebuilt for the reviewed spec (20 ACs): ADR-0042/0043, `--for-approval`, client TZ, 13 tasks.
 - 2026-10-22 — gate 3: plan approved by the user («approved»); D8 (ADR-0042/0043) accepted for proposal.
+- 2026-12-24 — T12 done: specs/project-setup.md, specs/tz.md, deltas in gates.md and feature-cycle.md, docs; behaviour checked against the code, gaps listed in the specs. T11 and T13 stay open.

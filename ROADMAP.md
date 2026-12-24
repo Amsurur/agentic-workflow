@@ -21,15 +21,26 @@
 ## Build — next
 1. ~~Plugin skeleton + gate hooks + deterministic checks~~ → change 001 (v0.1) — **done 2026-10-20**.
 1b. Feature-cycle skills + agents + userConfig + plugin evals → change 002 (v0.2) — 15/16 ACs proven; AC7 (browser screenshots) moves to the 003 sandbox.
-1c. `/aw:init-project` + `web` profile + `/aw:discover`, `/aw:write-tz`, `/aw:review-tz`, `/aw:workflow-guide` → change 003.
-
-## Proposals waiting for the user
-- Stop hook: keep blocking while `stop_hook_active` (Claude Code itself ends the loop after 8 blocks) instead of passing on the second stop — would change approved 001-AC8. Seen in the 002 live walk: the agent ended once without a "Not done" list after one block.
-- Gate writes through the Bash tool (out of scope for 001/002).
+1c. `/aw:init-project` + `web` profile + `/aw:discover`, `/aw:write-tz`, `/aw:review-tz`, `/aw:workflow-guide` → change 003 (v0.3) — T1–T10 merged in #8, T12 (specs, docs) done. Open:
+   - T11 — the full walk 0–8 on a project (step 0 and part of `discover` are done); it also closes 002-AC7, then 002 can be archived;
+   - T13 — evidence.md, per-AC report, gate-4 review; then 003 can be archived;
+   - ADR-0041, 0042, 0043 are still `proposed` and need the user's decision.
 2. Sandbox "barbershop": steps 0–8 end to end.
 3. Pilot: one M feature in PropTech OS through the flow.
 4. `backend`, `mobile`, `monorepo` profiles.
 5. Second real project with `/init-project`.
+
+## Known gaps found while writing the specs (T12)
+Details in "Known gaps" of `specs/project-setup.md` and `specs/tz.md`.
+- An `[ASSUMPTION]` outside a requirement line doesn't block TZ approval.
+- Re-running `init-project` doesn't fill `commands`, although the script advises it.
+- `doctor` uses `cmd.exe` on Windows; CI has no Windows job.
+- No command applies a change request to an approved TZ.
+- A project gets no ADR template, and the ADR links in its `docs/WORKFLOW.md` lead nowhere.
+
+## Proposals waiting for the user
+- Stop hook: keep blocking while `stop_hook_active` (Claude Code itself ends the loop after 8 blocks) instead of passing on the second stop — would change approved 001-AC8. Seen in the 002 live walk: the agent ended once without a "Not done" list after one block.
+- Gate writes through the Bash tool (out of scope for 001/002).
 
 ## Pilot follow-ups (PropTech OS, not template work)
 - Split docs over 15 KB (ApiContracts, KeyScreens, …) by capability (ADR-0006).
