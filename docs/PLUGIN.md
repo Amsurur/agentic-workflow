@@ -1,7 +1,7 @@
 # Plugin structure
 
 How the core (ADR-0005) is laid out once it is built. Mechanism choices follow [ADR-0012](adr/0012-mechanism-map.md).
-Built so far (001 + 002): `skills/` spec, plan, implement, verify, archive, start, stop, note; `agents/` spec-reviewer, review-ac/-safety/-standards/-tests, implementer; plugin name `aw` with `userConfig` (ADR-0039, ADR-0040). From 001: `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (lib, hooks, analyze, evidence-check), `schemas/`, `templates/` (config, spec, plan, evidence), `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
+Built so far (001–003): every skill below except `improve` and `explain-change`; every agent; `profiles/web`; plugin name `aw` with `userConfig` (ADR-0039, ADR-0040). From 001: `.claude-plugin/`, `hooks/hooks.json`, `scripts/` (hooks, checks, and since 003 `init.mjs` and `test-filter.mjs`), `schemas/`, `templates/`, `evals/hooks/`. Scripts are Node.js ≥ 20 with no dependencies; the config is `workflow.config.json` (ADR-0038). Everything else below is the build target.
 
 ```
 agentic-workflow/                      # this repo = plugin + its own marketplace
@@ -35,7 +35,9 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │
 ├── scripts/                           # deterministic checks shared by skills and hooks (Node ≥ 20, no deps) — BUILT (001)
 │   ├── hook.mjs                       # the one hook entry point: `hook.mjs <Event>` (wired in hooks/hooks.json)
-│   ├── check.mjs                      # `check.mjs analyze|evidence NNN [--json]` — gate 3 / gate 4; `check.mjs note` — log a correction
+│   ├── check.mjs                      # `check.mjs analyze|evidence NNN [--json]` — gate 3 / gate 4; `check.mjs note` — log a correction; `check.mjs tz|doctor` — gate 1 / project setup
+│   ├── init.mjs                       # project skeleton for /aw:init-project; never overwrites
+│   ├── test-filter.mjs                # short test output (ADR-0041)
 │   ├── adr-index.sh                   # docs/adr/README.md
 │   └── lib/
 │       ├── gates.mjs                  # PreToolUse + Stop decisions (protected, frozen, source gate, silent stop, approval)
@@ -43,10 +45,11 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 │       ├── checks.mjs                 # analyze + evidence-check logic
 │       ├── prompts.mjs                # user prompts: corrections (ADR-0023), approvals (ADR-0001)
 │       ├── artifacts.mjs              # parsers for spec / plan / evidence formats
+│       ├── tz.mjs                     # tz/TZ.md + features.md parser and checks
 │       ├── config.mjs                 # workflow.config.json loader + checks (ADR-0038)
 │       └── util.mjs                   # branch → change, frontmatter, paths, git, event log
 │
-├── profiles/                          # stack defaults merged into workflow.config.json by /init-project
+├── profiles/                          # stack defaults merged into workflow.config.json by /aw:init-project — only web/ is BUILT
 │   ├── web/                           # commands, verify: browser, recommended MCP: browser + Figma, lint boundaries, TS code-intelligence plugin, test-output filter (ADR-0029)
 │   ├── backend/                       # verify: api, recommended MCP: database (read-only)
 │   ├── mobile/                        # verify: simulator, recommended MCP: simulator + Figma
@@ -55,8 +58,9 @@ agentic-workflow/                      # this repo = plugin + its own marketplac
 ├── templates/                         # files /init-project and the skills copy into projects
 │   ├── CLAUDE.md                      # ≤ ~150 lines skeleton (ADR-0006)
 │   ├── workflow.config.json
-│   ├── TZ.md  spec.md  plan.md  evidence.md  report.md  adr.md
-│   └── settings.json                  # enabledPlugins + extraKnownMarketplaces + permissions deny
+│   ├── PROGRESS.md  discovery.md  TZ.md  features.md  spec.md  plan.md  evidence.md  report.md
+│   ├── mcp.json                       # reference only: init.mjs takes the servers from the profile
+│   └── settings.json                  # enabledPlugins + extraKnownMarketplaces
 │
 ├── evals/                             # ADR-0022: tests for the workflow itself
 │   ├── hooks/                         # unit tests for hooks + scripts — every PR
@@ -85,10 +89,10 @@ The per-user settings are plugin `userConfig` options (ADR-0039): `budget` (`pro
 ```bash
 /plugin marketplace add Amsurur/agentic-workflow
 /plugin install aw@agentic-workflow
-/init-project
+/aw:init-project
 ```
 
-After `/init-project`, the project's `.claude/settings.json` declares the marketplace and the plugin, so the next
+After `/aw:init-project`, the project's `.claude/settings.json` declares the marketplace and the plugin, so the next
 person who opens the project is offered the install automatically (ADR-0018).
 
 ## How it updates
