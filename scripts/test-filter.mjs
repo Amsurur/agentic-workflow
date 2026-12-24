@@ -3,9 +3,17 @@
 // Runs the command through the shell, keeps only failing tests + the summary for vitest / jest / node:test / playwright,
 // prints everything unchanged when it recognises nothing or a failure can't be parsed. Exit code = the child's.
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 const quote = a => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
+
+// The command was written for the agent's Bash tool. On Windows `shell: true` means cmd.exe, which rejects `./run.sh` and
+// `CI=1 npm test`, so use the bash we were started from (SHELL); elsewhere, or without one, the default shell.
+function commandShell() {
+  const sh = process.env.SHELL;
+  return process.platform === 'win32' && /[\\/](ba|z)?sh(\.exe)?$/i.test(sh || '') && existsSync(sh) ? sh : true;
+}
 
 // Each parser returns {summary: string[], failures: string[]} or null when the output isn't its format.
 // summary non-empty = recognised; failures empty = nothing parsed.
@@ -88,7 +96,7 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const cmd = argv.length === 1 ? argv[0] : argv.map(quote).join(' '); // one argument = a shell string as is
   if (!cmd) { console.error('usage: test-filter.mjs -- <command…>'); process.exit(2); }
   const chunks = [];
-  const child = spawn(cmd, { shell: true, stdio: ['inherit', 'pipe', 'pipe'] });
+  const child = spawn(cmd, { shell: commandShell(), stdio: ['inherit', 'pipe', 'pipe'] });
   child.stdout.on('data', c => chunks.push(c));
   child.stderr.on('data', c => chunks.push(c));
   child.on('error', e => { console.error(String(e)); process.exit(127); });

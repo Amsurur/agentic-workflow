@@ -39,7 +39,7 @@ test('[001-AC3] [001-AC7] path rules ignore letter case', () => {
 
 test('[001-AC3] symlinks and differently spelled project paths do not bypass the gate', () => {
   const dir = makeRepo({ branch: 'main', base: { 'src/keep.ts': '' } });
-  symlinkSync(join(dir, 'src'), join(dir, 'lib'));
+  symlinkSync(join(dir, 'src'), join(dir, 'lib'), 'junction'); // Windows: a junction needs no admin rights; ignored elsewhere
   assert.equal(pre(dir, W(dir, 'lib/a.ts')).decision, 'deny', 'lib -> src');
   const real = realpathSync(dir);
   assert.equal(decidePreToolUse(W(dir, 'src/a.ts'), { projectDir: real, config: loadConfig(real).config }).decision, 'deny', 'real vs non-real project path');
