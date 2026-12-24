@@ -7,7 +7,7 @@ const REQ_LINE = /^\s*[-*]\s+(R-\S*)(.*)$/;
 const ID_OK = /^R-\d{3,}$/;
 const NONE = /^[\s(（]*(нет|none|n\/a|-|—)[\s).）.]*$/i;
 
-const ASSUMPTION = /\[ASSUMPTION\b[^\]]*\]/i;
+const ASSUMPTION = /\[ASSUMPTION\b/i; // no closing "]": a wrapped note ends on another line
 
 const stripComments = text => text.replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ''));
 

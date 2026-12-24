@@ -20,7 +20,7 @@ Before this: [`project-setup.md`](project-setup.md). After it: `/aw:spec` in [`f
 ## TZ format
 - Frontmatter `status` and `version`, then nine headings `## 1.` … `## 9.`: goal and metric · glossary · roles and permissions · entities and statuses · functional requirements · non-functional · out of scope · assumptions · open questions. The checks read the numbers, not the titles, so any language works.
 - A requirement is one line: `- R-NNN [MVP|later] — <text> (D: <discovery section>)`, or `[ASSUMPTION]` instead of `(D: …)` when nobody said it. IDs are never renumbered. In sections 8 and 9 a line that starts with an R-ID refers to a requirement and is not one.
-- An assumption is any line with `[ASSUMPTION]` (any case, a note inside is fine: `[ASSUMPTION: …]`), in any section, headings included. Section 8 lists them; its own lines are counted separately.
+- An assumption is any line with `[ASSUMPTION]` (any case, a note inside is fine, also wrapped onto the next line: `[ASSUMPTION: …]`), in any section, headings included. Section 8 lists them; its own lines are counted separately.
 - An open question is a list item in section 9; «(нет)» / "none" means empty.
 - `features.md` — the first table: feature | R-IDs | order.
 - A client's ready TZ stays unchanged in `tz/inputs/`; `/aw:write-tz` maps its text into the nine sections and marks what is missing `[ASSUMPTION]`.
