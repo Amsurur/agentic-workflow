@@ -16,9 +16,9 @@ function project(files) {
   for (const [rel, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); }
   return dir;
 }
-const tz = ({ reqs = ['- R-001 [MVP] — Клиент записывается на услугу (D: 4)', '- R-002 [later] — Напоминания (D: 7)'], open = '(нет)', skip = [], status = 'draft' } = {}) =>
+const tz = ({ reqs = ['- R-001 [MVP] — Клиент записывается на услугу (D: 4)', '- R-002 [later] — Напоминания (D: 7)'], open = '(нет)', roles = 'текст', assumed = '(нет)', skip = [], status = 'draft' } = {}) =>
   `---\nstatus: ${status}\nversion: 0.1\n---\n\n# ТЗ\n\n` +
-  TITLES.map((t, i) => skip.includes(i + 1) ? '' : `## ${i + 1}. ${t}\n\n${i === 4 ? reqs.join('\n') : i === 8 ? open : 'текст'}\n`).join('\n');
+  TITLES.map((t, i) => skip.includes(i + 1) ? '' : `## ${i + 1}. ${t}\n\n${({ 2: roles, 4: reqs.join('\n'), 7: assumed, 8: open })[i] ?? 'текст'}\n`).join('\n');
 const features = rows => `# Фичи\n\n| Фича | R-ID | Порядок |\n|---|---|---|\n${rows.join('\n')}\n`;
 const GOOD_F = features(['| Запись | R-001 | 1 |', '| Напоминания | R-002 | MVP+1 |']);
 const run = (dir, ...a) => { const r = spawnSync(process.execPath, [CHECK, 'tz', '--dir', dir, ...a], { encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
@@ -89,4 +89,32 @@ test('[003-AC10] TZ template and client-TZ copy pass check tz structure', () => 
   const d = read('discovery.md');
   for (const h of ['Цель и метрика', 'Пользователи и роли', 'Сущности', 'Сценарии', 'Правила', 'Статусы и переходы', 'Интеграции', 'Нефункциональные', 'Чего НЕ делаем', 'Спросить клиента'])
     assert.match(d, new RegExp(`^## .*${h}`, 'm'), h);
+});
+
+test('[003-AC11] an assumption anywhere in the TZ blocks approval, not only one on a requirement line', () => {
+  const check = opts => { const dir = project({ 'tz/TZ.md': tz(opts), 'tz/features.md': GOOD_F }); return { dir, draft: checkTz(dir), final: checkTz(dir, { forApproval: true }) }; };
+
+  let r = check({ roles: '- **Барбер** — закрывает день [ASSUMPTION]\n- **Клиент** — записывается\n  сам, без регистрации [ASSUMPTION]' });
+  assert.deepEqual(r.draft.problems, [], 'still fine for a draft');
+  assert.equal(r.draft.assumptions, 2);
+  assert.equal(r.final.problems.length, 1);
+  assert.match(r.final.problems[0], /2 \[ASSUMPTION\]/);
+
+  for (const mark of ['[assumption]', '[ASSUMPTION: со слов менеджера]']) assert.equal(check({ roles: `- **Барбер** — закрывает день ${mark}` }).final.problems.length, 1, mark);
+
+  // Section 8 has to be empty even when its items carry no marker.
+  for (const [assumed, n] of [['- Барбер закрывает день сам\n- Оплата на месте', 2], ['1. Оплата на месте', 1], ['Барбер закрывает день сам.', 1], ['| Допущение |\n|---|\n| Оплата на месте |', 1]]) {
+    r = check({ assumed });
+    assert.deepEqual(r.draft.problems, [], assumed);
+    assert.equal(r.final.problems.length, 1, assumed);
+    assert.match(r.final.problems[0], new RegExp(`^${n} item\\(s\\) in section 8`), assumed);
+  }
+  for (const assumed of ['(нет)', '- (none)', '', '<!-- [ASSUMPTION] пример -->\n(нет)']) assert.deepEqual(check({ assumed }).final.problems, [], `empty: ${assumed}`);
+
+  // An assumption listed in section 8 as well is not counted twice under the marker.
+  r = check({ reqs: ['- R-001 [MVP] — a [ASSUMPTION]', '- R-002 [later] — b (D: 1)'], assumed: '- R-001: a [ASSUMPTION]' });
+  assert.equal(r.final.assumptions, 1);
+  assert.equal(r.final.problems.length, 2);
+  assert.match(run(r.dir).out, /assumptions: 1 · open questions: 0 · section 8: 1/);
+  assert.equal(JSON.parse(run(r.dir, '--json').out).section8, 1);
 });
