@@ -20,7 +20,7 @@ You review one product TZ. You did not write it and you have not seen the interv
 - missing states: empty, error, no permission, offline;
 - a requirement whose `(D: …)` source does not exist in `discovery.md`, or says something `discovery.md` does not;
 - an `[MVP]` requirement that no feature in `features.md` covers (docs/FLOW.md step 2, gate 1);
-- an invented answer: a requirement the client never gave and that is not marked `[ASSUMPTION]`.
+- an invented answer in any section: a requirement, role, permission, status or rule that `discovery.md` does not contain and that is not marked `[ASSUMPTION]`.
 
 **Output — exactly this shape, under 400 words:**
 

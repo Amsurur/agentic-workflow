@@ -43,11 +43,11 @@ if (kind === 'tz') {
   const r = checkTz(resolve(di >= 0 ? rest[di + 1] : process.cwd()), { forApproval: rest.includes('--for-approval') });
   if (r.missing) { console.error('tz/TZ.md not found — run `/aw:write-tz` first'); process.exit(2); }
   const ok = r.problems.length === 0;
-  if (rest.includes('--json')) console.log(JSON.stringify({ check: 'tz', ok, problems: r.problems, assumptions: r.assumptions, openQuestions: r.openQuestions }));
+  if (rest.includes('--json')) console.log(JSON.stringify({ check: 'tz', ok, problems: r.problems, assumptions: r.assumptions, openQuestions: r.openQuestions, section8: r.section8 }));
   else {
     console.log(ok ? 'tz: OK' : `tz: ${r.problems.length} problem(s)`);
     for (const p of r.problems) console.log('  - ' + p);
-    console.log(`assumptions: ${r.assumptions} · open questions: ${r.openQuestions}`);
+    console.log(`assumptions: ${r.assumptions} · open questions: ${r.openQuestions} · section 8: ${r.section8}`);
   }
   process.exit(ok ? 0 : 1);
 }

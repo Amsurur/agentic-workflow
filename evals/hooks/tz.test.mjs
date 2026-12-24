@@ -111,6 +111,16 @@ test('[003-AC11] an assumption anywhere in the TZ blocks approval, not only one 
   }
   for (const assumed of ['(нет)', '- (none)', '', '<!-- [ASSUMPTION] пример -->\n(нет)']) assert.deepEqual(check({ assumed }).final.problems, [], `empty: ${assumed}`);
 
+  // A marker in a section heading counts too; the heading of section 8 may carry it.
+  const headed = n => { const dir = project({ 'tz/TZ.md': tz().replace(new RegExp(`(## ${n}\\. .*)`), '$1 [ASSUMPTION]'), 'tz/features.md': GOOD_F }); return checkTz(dir).assumptions; };
+  assert.equal(headed(3), 1);
+  assert.equal(headed(8), 0);
+
+  // Sections 8 and 9 refer to requirements; such lines are not requirements themselves.
+  r = check({ assumed: '- R-001: оплата на месте\n- R-002 — напоминания', open: '- R-001: какой срок?' });
+  assert.deepEqual(r.draft.problems, []);
+  assert.equal(r.final.problems.length, 2);
+
   // An assumption listed in section 8 as well is not counted twice under the marker.
   r = check({ reqs: ['- R-001 [MVP] — a [ASSUMPTION]', '- R-002 [later] — b (D: 1)'], assumed: '- R-001: a [ASSUMPTION]' });
   assert.equal(r.final.assumptions, 1);
